@@ -29,7 +29,10 @@ struct TestData: Codable, Equatable {
     let u64: UInt64?
     let bool: Bool?
     let i64Array: [Int64]?
+    let i64NestedArray: [[Int64]]?
+    // TODO: array and nestedArray where the inner value is optional.
     let u64ValueDict: [String: UInt64]?
+    // TODO: dictionaries with optional values
     let i64KeyDict: [Int64: String]?
     let i64KeyValueDict: [Int64: UInt64]?
     let boolKeyDict: [Bool: String]?
@@ -40,6 +43,7 @@ struct TestData: Codable, Equatable {
         case u64
         case bool
         case i64Array
+        case i64NestedArray
         case u64ValueDict
         case i64KeyDict
         case i64KeyValueDict
@@ -52,16 +56,19 @@ struct TestData: Codable, Equatable {
         u64: UInt64? = nil,
         bool: Bool? = nil,
         i64Array: [Int64]? = nil,
+        i64NestedArray: [[Int64]]? = nil,
         u64ValueDict: [String: UInt64]? = nil,
         i64KeyDict: [Int64: String]? = nil,
         i64KeyValueDict: [Int64: UInt64]? = nil,
         boolKeyDict: [Bool: String]? = nil,
+        nestedArray: [[Int64]]? = nil,
         string: String? = nil
     ) {
         self.i64 = i64
         self.u64 = u64
         self.bool = bool
         self.i64Array = i64Array
+        self.i64NestedArray = i64NestedArray
         self.u64ValueDict = u64ValueDict
         self.i64KeyDict = i64KeyDict
         self.i64KeyValueDict = i64KeyValueDict
@@ -73,22 +80,25 @@ struct TestData: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         
         // Decode scalar values encoded as strings.
-        self.i64 = try container.decodeLosslessStringConvertibleIfPresent(Int64.self, forKey: .i64)
-        self.u64 = try container.decodeLosslessStringConvertibleIfPresent(UInt64.self, forKey: .u64)
-        self.bool = try container.decodeLosslessStringConvertibleIfPresent(Bool.self, forKey: .bool)
+        self.i64 = try container.decodeIfPresent(StringCodable<Int64>.self, forKey: .i64)?.unwrap()
+        self.u64 = try container.decodeIfPresent(StringCodable<UInt64>.self, forKey: .u64)?.unwrap()
+        self.bool = try container.decodeIfPresent(StringCodable<Bool>.self, forKey: .bool)?.unwrap()
         
         // Decode an array of scalar values encoded as strings.
-        self.i64Array = try container.decodeLosslessStringConvertibleArrayIfPresent([Int64].self, forKey: .i64Array)
+        self.i64Array = try container.decodeIfPresent([StringCodable<Int64>].self, forKey: .i64Array)?.unwrap()
+//        self.i64NestedArray = try container.decodeLosslessStringConvertibleArrayIfPresent([[Int64]].self, forKey: .i64Array)
+        self.i64NestedArray = nil // TODO: Implement nested array decoding
         
         // Decode a dictionary with scalar values encoded as strings.
-        self.u64ValueDict = try container.decodeDictionaryWithLosslessStringConvertibleValuesIfPresent([String: UInt64].self, forKey: .u64ValueDict)
+        self.u64ValueDict = try container.decodeIfPresent(DictionaryWithStringCodableValues<UInt64>.self, forKey: .u64ValueDict)?.unwrap()
+
         
         // Decode dictionaries with scalar keys encoded as strings.
-        self.i64KeyDict = try container.decodeDictionaryWithLosslessStringConvertibleKeysIfPresent([Int64: String].self, forKey: .i64KeyDict)
-        self.boolKeyDict = try container.decodeDictionaryWithLosslessStringConvertibleKeysIfPresent([Bool: String].self, forKey: .boolKeyDict)
+        self.i64KeyDict = try container.decodeIfPresent(DictionaryWithStringCodableKeys<Int64, String>.self, forKey: .i64KeyDict)?.unwrap()
+        self.boolKeyDict = try container.decodeIfPresent(DictionaryWithStringCodableKeys<Bool, String>.self, forKey: .boolKeyDict)?.unwrap()
 
         // Decode a dictionary with scalar keys and values encoded as strings.
-        self.i64KeyValueDict = try container.decodeDictionaryWithLosslessStringConvertibleValuesAndKeysIfPresent([Int64: UInt64].self, forKey: .i64KeyValueDict)
+        self.i64KeyValueDict = try container.decodeIfPresent(DictionaryWithStringCodableKeysAndValues<Int64, UInt64>.self, forKey: .i64KeyValueDict)?.unwrap()
         
         // Just decode a plain old string.
         self.string = try container.decodeIfPresent(String.self, forKey: .string)
@@ -98,22 +108,23 @@ struct TestData: Codable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         
         // Encode scalar values as strings
-        try container.encodeLosslessStringConvertibleIfPresent(self.i64, forKey: .i64)
-        try container.encodeLosslessStringConvertibleIfPresent(self.u64, forKey: .u64)
-        try container.encodeLosslessStringConvertibleIfPresent(self.bool, forKey: .bool)
+        try container.encodeIfPresent(StringCodable(self.i64), forKey: .i64)
+        try container.encodeIfPresent(StringCodable(self.u64), forKey: .u64)
+        try container.encodeIfPresent(StringCodable(self.bool), forKey: .bool)
         
         // Encode an array of scalar values as strings
         try container.encodeLosslessStringConvertibleArrayIfPresent(self.i64Array, forKey: .i64Array)
+//        try container.encodeLosslessStringConvertibleArrayIfPresent(self.i64NestedArray, forKey: .i64NestedArray)
         
         // Encode a dictionary with scalar values as strings
-        try container.encodeDictionaryWithLosslessStringConvertibleValuesIfPresent(self.u64ValueDict, forKey: .u64ValueDict)
+        try container.encodeIfPresent(DictionaryWithStringCodableValues(self.u64ValueDict), forKey: .u64ValueDict)
         
         // Encode dictionaries with scalar keys as strings
-        try container.encodeDictionaryWithLosslessStringConvertibleKeysIfPresent(self.i64KeyDict, forKey: .i64KeyDict)
-        try container.encodeDictionaryWithLosslessStringConvertibleKeysIfPresent(self.boolKeyDict, forKey: .boolKeyDict)
+        try container.encodeIfPresent(DictionaryWithStringCodableKeys(self.i64KeyDict), forKey: .i64KeyDict)
+        try container.encodeIfPresent(DictionaryWithStringCodableKeys(self.boolKeyDict), forKey: .boolKeyDict)
         
         // Encode a dictionary with both scalar keys and values as strings
-        try container.encodeDictionaryWithLosslessStringConvertibleValuesAndKeysIfPresent(self.i64KeyValueDict, forKey: .i64KeyValueDict)
+        try container.encodeIfPresent(DictionaryWithStringCodableKeysAndValues(self.i64KeyValueDict), forKey: .i64KeyValueDict)
         
         // Just encode a plain old string.
         try container.encode(self.string, forKey: .string)
@@ -145,6 +156,7 @@ struct TestData: Codable, Equatable {
             i64: Int64.max,
             u64: UInt64.max,
             i64Array: [Int64.max, Int64.min],
+//            i64NestedArray: [[Int64.max, Int64.min], [-1, 0, 1]],
             u64ValueDict: [
                 "min": UInt64.min,
                 "max": UInt64.max
@@ -159,21 +171,7 @@ struct TestData: Codable, Equatable {
             ]
         )
         let output = try encodeThenDecode(input)
-        #expect(output.i64 == Int64.max)
-        #expect(output.u64 == UInt64.max)
-        #expect(output.i64Array == [Int64.max, Int64.min])
-        #expect(output.u64ValueDict == [
-            "min": UInt64.min,
-            "max": UInt64.max
-        ])
-        #expect(output.i64KeyDict == [
-            Int64.min: "min",
-            Int64.max: "max",
-        ])
-        #expect(output.i64KeyValueDict == [
-            Int64.min: UInt64.min,
-            Int64.max: UInt64.max,
-        ])
+        #expect(input == output)
     }
     
     @Test("Int64 and UInt64 property minimums")
@@ -200,8 +198,8 @@ struct TestData: Codable, Equatable {
             ],
             i64KeyDict: [
                 -42: "negative",
-                0: "zero",
-                42: "positive"
+                 0: "zero",
+                 42: "positive"
             ],
             i64KeyValueDict: [
                 -42: 9000000000000000000,
@@ -225,8 +223,8 @@ struct TestData: Codable, Equatable {
         ])
         #expect(output.i64KeyDict == [
             -42: "negative",
-            0: "zero",
-            42: "positive"
+             0: "zero",
+             42: "positive"
         ])
         #expect(output.i64KeyValueDict == [
             -42: 9000000000000000000,
@@ -397,19 +395,119 @@ struct TestData: Codable, Equatable {
         }
     }
     
+    @Test()
+    func nestedArrays() throws {
+        
+    }
+        
+    @Test("Apply the StringCodable wrapper")
+    func stringCodableWrapper() async throws {
+        struct Sample: Codable, Equatable {
+            let p: StringCodable<Int64>
+            let a2: [[StringCodable<Int64>]]
+            let dkv: [StringCodable<Int64>: StringCodable<Int64>]
+            let dk: [StringCodable<UInt64>: String]
+            let dv: [String: StringCodable<Int64>]
+            let d2kv: [String: [StringCodable<Int64>: StringCodable<Int64>]]
+        }
+        let input = Sample(
+            p: .init(42),
+            a2: [
+                [.init(1), .init(2)],
+                [.init(3), .init(4)]
+            ],
+            dkv: [
+                .init(1): .init(10), 
+                .init(2): .init(20)
+            ],
+            dk: [
+                .init(1): "one",
+                .init(2): "two"
+            ],
+            dv: [
+                "one": .init(1), 
+                "two": .init(2)
+            ],
+            d2kv: [
+                "group1": [.init(1): .init(10), .init(2): .init(20)], 
+                "group2": [.init(3): .init(30), .init(4): .init(40)]
+            ]
+        )
+        let output = try encodeThenDecode(input)
+        #expect(output == input)
+    }
+    
     // TODO: Invalid values in arrays, dictionary keys, and dictionary values.
-    // TODO: Support a feature flag to NOT encode as strings.
-    // TODO: Support sets
     // TODO: Try floating point values.
     // TODO: Try floating point values that would result in precision loss when converted.
     // TODO: STOP including invalid values in error messages (could leak PII) ... consider a feature flag to enable/disable.
     // TODO: Test encoding/decoding an empty array
     // TODO: Test encoding/decoding empty dictionaries
-}
-
-extension DecodingError.Context {
-    var jsonPointer: String {
-        "/\(self.codingPath.map(\.stringValue).joined(separator: "/"))"
+    
+    // TODO: Support a feature flag to NOT encode as strings.
+    // TODO: Support sets
+    
+    
+    
+    @Test
+    func dictionaryWithIntegerKeys() throws {
+        struct Struct: Codable, Equatable {
+            let it: [Int: String]
+        }
+        let input = Struct(it: [
+            42: "the answer",
+            0: "zero",
+        ])
+        let output = try encodeThenDecode(input)
+        #expect(output == input)
+    }
+    
+    /*
+     TODO: Fix this. It generates this JSON.
+     {
+       "it" : [
+         true,
+         "no",
+         false,
+         "yes"
+       ]
+     }
+     */
+    @Test
+    func dictionaryWithBoolKeys() throws {
+        struct Struct: Codable, Equatable {
+            let it: [Bool: String]
+        }
+        let input = Struct(it: [
+            false: "yes",
+            true: "no",
+        ])
+        let output = try encodeThenDecode(input)
+        #expect(output == input)
+    }
+    
+    /*
+     TODO: Fix this. It generates this JSON. (Using floats as keys is a bad idea anyway.)
+     {
+       "it" : [
+         1.23,
+         "bad idea",
+         4.5678,
+         "not good either"
+       ]
+     }
+     */
+    @Test
+    func dictionaryWithFloatKeys() throws {
+        struct Struct: Codable, Equatable {
+            let it: [Double: String]
+        }
+        let input = Struct(it: [
+            1.23: "bad idea",
+            4.5678: "not good either",
+        ])
+        let output = try encodeThenDecode(input)
+        #expect(output == input)
     }
 }
 
