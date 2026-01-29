@@ -113,7 +113,7 @@ struct TestData: Codable, Equatable {
         try container.encodeIfPresent(StringCodable(self.bool), forKey: .bool)
         
         // Encode an array of scalar values as strings
-        try container.encodeLosslessStringConvertibleArrayIfPresent(self.i64Array, forKey: .i64Array)
+        try container.encodeIfPresent([StringCodable<Int64>].wrap(self.i64Array), forKey: .i64Array)
 //        try container.encodeLosslessStringConvertibleArrayIfPresent(self.i64NestedArray, forKey: .i64NestedArray)
         
         // Encode a dictionary with scalar values as strings

@@ -1,8 +1,16 @@
-
 public protocol CodableWrapper {
     associatedtype WrappedCodable
     func unwrap() -> WrappedCodable
     static func wrap(_ wrappedCodable: WrappedCodable) -> Self
+}
+
+extension CodableWrapper {
+    static func wrap(_ wrappedCodable: WrappedCodable?) -> Self? {
+        guard let wrappedCodable = wrappedCodable else {
+            return nil
+        }
+        return .wrap(wrappedCodable)
+    }
 }
 
 extension Optional: CodableWrapper where Wrapped: CodableWrapper {
