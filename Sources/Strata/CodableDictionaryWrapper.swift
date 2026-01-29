@@ -63,7 +63,30 @@ public struct LosslessStringConvertibleDictionaryValueCoder<V: Codable & Lossles
     public typealias Value = V
     
     public static func decodeValue<CK: CodingKey>(_ containerKey: KeyedDecodingContainer<CK>.Key, in container: KeyedDecodingContainer<CK>) throws -> Value {
-        try container.decodeLosslessStringConvertible(Value.self, forKey: containerKey)
+        
+        if let stringValue = try? container.decode(String.self, forKey: containerKey) {
+            guard let value = Value(stringValue) else {
+                throw DecodingError.dataCorrupted(
+                    DecodingError.Context(
+                        codingPath: container.codingPath + [containerKey],
+                        debugDescription: "Invalid \(Value.self) string: \(stringValue)"
+                    )
+                )
+            }
+            return value
+        }
+        else if let nativeValue = try? container.decode(Value.self, forKey: containerKey) {
+            return nativeValue
+        }
+        else {
+            throw DecodingError.typeMismatch(
+                Value.self,
+                DecodingError.Context(
+                    codingPath: container.codingPath + [containerKey],
+                    debugDescription: "Expected String or \(Value.self)"
+                )
+            )
+        }
     }
     
     public static func encode<CK: CodingKey>(

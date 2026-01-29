@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Strata
 
-struct Just<T: Codable & LosslessStringConvertible & Equatable>: Codable, Equatable {
+struct Just<T: Codable & LosslessStringConvertible & Equatable & Hashable>: Codable, Equatable {
     let value: T
     
     enum CodingKeys: String, CodingKey {
@@ -15,12 +15,12 @@ struct Just<T: Codable & LosslessStringConvertible & Equatable>: Codable, Equata
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.value = try container.decodeLosslessStringConvertible(T.self, forKey: .value)
+        self.value = try container.decode(StringCodable<T>.self, forKey: .value).unwrap()
     }
     
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeLosslessStringConvertible(self.value, forKey: .value)
+        try container.encode(StringCodable(self.value), forKey: .value)
     }
 }
 

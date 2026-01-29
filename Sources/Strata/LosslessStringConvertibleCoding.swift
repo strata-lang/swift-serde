@@ -1,56 +1,10 @@
 import Foundation
 
-// TODO: This code should be compatible with Swift 4.1 and above.
-
-// MARK: - KeyedDecodingContainer
-
-extension KeyedDecodingContainer {
-    /// Decode a LosslessStringConvertible value from either a string or its native type
-    /// Tries string format first (primary), then falls back to native type (backward compatibility)
-    public func decodeLosslessStringConvertible<T: LosslessStringConvertible & Decodable>(
-        _ type: T.Type,
-        forKey key: K
-    ) throws -> T {
-        if let stringValue = try? decode(String.self, forKey: key) {
-            guard let value = T(stringValue) else {
-                throw DecodingError.dataCorrupted(
-                    DecodingError.Context(
-                        codingPath: [key],
-                        debugDescription: "Invalid \(T.self) string: \(stringValue)"
-                    )
-                )
-            }
-            return value
-        }
-        else if let nativeValue = try? decode(T.self, forKey: key) {
-            return nativeValue
-        }
-        else {
-            throw DecodingError.typeMismatch(
-                T.self,
-                DecodingError.Context(
-                    codingPath: [key],
-                    debugDescription: "Expected String or \(T.self)"
-                )
-            )
-        }
-    }
-    
-    /// Optional variant of decodeLosslessStringConvertible
-    public func decodeLosslessStringConvertibleIfPresent<T: LosslessStringConvertible & Decodable>(
-        _ type: T.Type,
-        forKey key: K
-    ) throws -> T? {
-        guard contains(key) else { return nil }
-        return try decodeLosslessStringConvertible(type, forKey: key)
-    }
-}
-
 // MARK: - KeyedEncodingContainer
 
 extension KeyedEncodingContainer {
     /// Encode a LosslessStringConvertible value as a string
-    public mutating func encodeLosslessStringConvertible<T: LosslessStringConvertible & Encodable>(
+    mutating func encodeLosslessStringConvertible<T: LosslessStringConvertible & Encodable>(
         _ value: T,
         forKey key: K
     ) throws {
@@ -58,7 +12,7 @@ extension KeyedEncodingContainer {
     }
     
     /// Optional variant of encodeLosslessStringConvertible
-    public mutating func encodeLosslessStringConvertibleIfPresent<T: LosslessStringConvertible & Encodable>(
+    mutating func encodeLosslessStringConvertibleIfPresent<T: LosslessStringConvertible & Encodable>(
         _ value: T?,
         forKey key: K
     ) throws {

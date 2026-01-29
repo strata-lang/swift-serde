@@ -27,10 +27,29 @@ public struct StringCodable<T>: Codable, Equatable, Hashable where T: LosslessSt
     
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
-        if let string = try? container.decode(String.self), let value = T(string) {
-            wrappedValue = value
-        } else {
-            wrappedValue = try container.decode(T.self)
+        
+        if let stringValue = try? container.decode(String.self) {
+            guard let value = T(stringValue) else {
+                throw DecodingError.dataCorrupted(
+                    DecodingError.Context(
+                        codingPath: container.codingPath,
+                        debugDescription: "Invalid \(T.self) string: \(stringValue)"
+                    )
+                )
+            }
+            self.wrappedValue = value
+        }
+        else if let nativeValue = try? container.decode(T.self) {
+            self.wrappedValue = nativeValue
+        }
+        else {
+            throw DecodingError.typeMismatch(
+                T.self,
+                DecodingError.Context(
+                    codingPath: container.codingPath,
+                    debugDescription: "Expected String or \(T.self)"
+                )
+            )
         }
     }
     
