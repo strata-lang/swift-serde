@@ -33,6 +33,51 @@ fileprivate struct Just<T: Codable & LosslessStringConvertible & Equatable & Has
     }
 }
 
+/**
+ A test helper struct for testing collections and nested collections with `StringCodable` wrappers.
+ 
+ This struct allows testing of arrays, dictionaries, sets, and their nested combinations
+ while ensuring that `LosslessStringConvertible` values are properly encoded as strings.
+ 
+ - Parameter T: The unwrapped value type (e.g., `[[Int64]]`, `[String: [UInt64]]`)
+ - Parameter U: The wrapped codable type used for encoding/decoding (e.g., `[[StringCodable<Int64>]]`, `[String: [StringCodable<UInt64>]]`)
+ 
+ Example usage:
+ ```swift
+ let original: [[Int64]] = [[1, 2], [3, 4]]
+ let test = CollectionTest<[[Int64]], [[StringCodable<Int64>]]>(original)
+ let jsonData = try JSONEncoder().encode(test)
+ let decoded = try JSONDecoder().decode(CollectionTest<[[Int64]], [[StringCodable<Int64>]]>.self, from: jsonData)
+ #expect(decoded.value == original)
+ ```
+ */
+fileprivate struct CollectionTest<T: Codable & Equatable, U: Codable & Equatable & CodableWrapper>: Codable, Equatable where U.WrappedCodable == T {
+    let value: T
+    
+    enum CodingKeys: String, CodingKey {
+        case value
+    }
+    
+    init(_ value: T) {
+        self.value = value
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let wrapped = try container.decode(U.self, forKey: .value)
+        self.value = wrapped.unwrap()
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(U.wrap(value), forKey: .value)
+    }
+    
+    static func == (lhs: CollectionTest<T, U>, rhs: CollectionTest<T, U>) -> Bool {
+        lhs.value == rhs.value
+    }
+}
+
 @Test("Int64 max")
 func int64Max() throws {
     let input = Just<Int64>(Int64.max)
@@ -196,4 +241,247 @@ func u64StringIsTooSmall() throws {
     expectThrowsDataCorruptedError("Invalid UInt64 string: -1", at: "/value") {
         _ = try JSONDecoder().decode(Just<UInt64>.self, from: jsonData)
     }
+}
+
+@Test("Nested array of Int64 values are encoded as strings")
+func nestedArrayOfInt64() throws {
+    // Create a nested array of Int64 values
+    let original: [[Int64]] = [
+        [1, 2, 3],
+        [Int64.max, Int64.min],
+        [42, 100, 200]
+    ]
+    
+    // Create test with the unwrapped value
+    let test = CollectionTest<[[Int64]], [[StringCodable<Int64>]]>(original)
+    
+    // Encode to JSON
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    // Verify JSON structure contains string representations
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":[["1","2","3"],["\(Int64.max)","\(Int64.min)"],["42","100","200"]]}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    // Verify round-trip encoding/decoding
+    let decoded = try JSONDecoder().decode(CollectionTest<[[Int64]], [[StringCodable<Int64>]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Triple nested array with optional Int64")
+func tripleNestedOptionalInt64() throws {
+    let original: [[[Int64?]]] = [
+        [[1, 2, nil], [3, nil, 4]],
+        [[Int64.max, nil], [nil, Int64.min]]
+    ]
+    
+    let test = CollectionTest<[[[Int64?]]], [[[StringCodable<Int64>?]]]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":[[["1","2",null],["3",null,"4"]],[["9223372036854775807",null],[null,"-9223372036854775808"]]]}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[[[Int64?]]], [[[StringCodable<Int64>?]]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Dictionary with String keys and Int64 values")
+func dictionaryStringToInt64() throws {
+    let original: [String: Int64] = [
+        "a": 1,
+        "b": Int64.max,
+        "c": Int64.min
+    ]
+    
+    let test = CollectionTest<[String: Int64], [String: StringCodable<Int64>]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"a":"1","b":"9223372036854775807","c":"-9223372036854775808"}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: Int64], [String: StringCodable<Int64>]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Dictionary with Int64 keys and String values")
+func dictionaryInt64ToString() throws {
+    let original: [Int64: String] = [
+        1: "one",
+        Int64.max: "max",
+        Int64.min: "min"
+    ]
+    
+    let test = CollectionTest<[Int64: String], DictionaryWithStringCodableKeys<Int64, String>>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"-9223372036854775808":"min","1":"one","9223372036854775807":"max"}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[Int64: String], DictionaryWithStringCodableKeys<Int64, String>>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Dictionary with String keys and optional Int64 values")
+func dictionaryStringToOptionalInt64() throws {
+    let original: [String: Int64?] = [
+        "a": 1,
+        "b": nil,
+        "c": Int64.max
+    ]
+    
+    let test = CollectionTest<[String: Int64?], [String: StringCodable<Int64>?]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"a":"1","b":null,"c":"9223372036854775807"}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: Int64?], [String: StringCodable<Int64>?]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Nested dictionary with Int64 values")
+func nestedDictionaryInt64() throws {
+    let original: [String: [String: Int64]] = [
+        "outer1": ["inner1": 1, "inner2": 2],
+        "outer2": ["inner3": Int64.max, "inner4": Int64.min]
+    ]
+    
+    let test = CollectionTest<[String: [String: Int64]], [String: [String: StringCodable<Int64>]]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"outer1":{"inner1":"1","inner2":"2"},"outer2":{"inner3":"9223372036854775807","inner4":"-9223372036854775808"}}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: [String: Int64]], [String: [String: StringCodable<Int64>]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Dictionary containing dictionary with Int64 keys")
+func dictionaryContainingInt64KeyedDictionary() throws {
+    let original: [String: [Int64: String]] = [
+        "group1": [1: "one", 2: "two"],
+        "group2": [Int64.max: "max", Int64.min: "min"]
+    ]
+    
+    let test = CollectionTest<[String: [Int64: String]], [String: DictionaryWithStringCodableKeys<Int64, String>]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"group1":{"1":"one","2":"two"},"group2":{"-9223372036854775808":"min","9223372036854775807":"max"}}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: [Int64: String]], [String: DictionaryWithStringCodableKeys<Int64, String>]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Triple nested dictionary with optional Int64")
+func tripleNestedDictionaryOptionalInt64() throws {
+    let original: [String: [String: [String: Int64?]]] = [
+        "level1": [
+            "level2a": ["level3a": 1, "level3b": nil],
+            "level2b": ["level3c": Int64.max]
+        ]
+    ]
+    
+    let test = CollectionTest<[String: [String: [String: Int64?]]], [String: [String: [String: StringCodable<Int64>?]]]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    let expectedJSON = """
+    {"value":{"level1":{"level2a":{"level3a":"1","level3b":null},"level2b":{"level3c":"9223372036854775807"}}}}
+    """
+    #expect(jsonString == expectedJSON)
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: [String: [String: Int64?]]], [String: [String: [String: StringCodable<Int64>?]]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Dictionary with arrays of sets of Int64")
+func dictionaryWithArraysOfSets() throws {
+    let original: [String: [Set<Int64>]] = [
+        "group1": [Set([1, 2, 3]), Set([4, 5])],
+        "group2": [Set([Int64.max, Int64.min])]
+    ]
+    
+    let test = CollectionTest<[String: [Set<Int64>]], [String: [Set<StringCodable<Int64>>]]>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    // Note: Sets are unordered, so we can't compare exact JSON strings
+    // Instead, we verify round-trip encoding/decoding
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: [Set<Int64>]], [String: [Set<StringCodable<Int64>>]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+    
+    // Verify that Int64 values are encoded as strings by checking the JSON contains string representations
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    #expect(jsonString.contains("\"1\""))
+    #expect(jsonString.contains("\"9223372036854775807\""))
+    #expect(jsonString.contains("\"-9223372036854775808\""))
+}
+
+@Test("Set of Int64")
+func setOfInt64() throws {
+    let original: Set<Int64> = [1, 2, 3, Int64.max, Int64.min]
+    
+    let test = CollectionTest<Set<Int64>, Set<StringCodable<Int64>>>(original)
+    
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let jsonData = try encoder.encode(test)
+    
+    // Verify round-trip encoding/decoding
+    let decoded = try JSONDecoder().decode(CollectionTest<Set<Int64>, Set<StringCodable<Int64>>>.self, from: jsonData)
+    #expect(decoded.value == original)
+    
+    // Verify that Int64 values are encoded as strings
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    #expect(jsonString.contains("\"1\""))
+    #expect(jsonString.contains("\"2\""))
+    #expect(jsonString.contains("\"3\""))
+    #expect(jsonString.contains("\"9223372036854775807\""))
+    #expect(jsonString.contains("\"-9223372036854775808\""))
 }

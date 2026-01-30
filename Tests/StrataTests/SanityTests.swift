@@ -1,3 +1,7 @@
+import Foundation
+import Testing
+@testable import Strata
+
 /**
  This file contains tests used to verify the functionality of Swift Codable out of the box.
  */

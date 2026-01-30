@@ -150,6 +150,12 @@ public struct CodableDictionaryWrapper<
     }
 }
 
+extension CodableDictionaryWrapper: Equatable where Value: Equatable {
+    public static func == (lhs: CodableDictionaryWrapper<KeyCoder, ValueCoder>, rhs: CodableDictionaryWrapper<KeyCoder, ValueCoder>) -> Bool {
+        lhs.wrappedValue == rhs.wrappedValue
+    }
+}
+
 public typealias DictionaryWithStringCodableKeys<
     K: Hashable & Codable & LosslessStringConvertible,
     V: Codable
