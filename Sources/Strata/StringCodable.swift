@@ -10,8 +10,6 @@
 /// ```
 @propertyWrapper
 public struct StringCodable<T>: Codable, Equatable, Hashable where T: LosslessStringConvertible & Codable & Hashable & Equatable {
-    typealias Wrapped = T
-    
     public var wrappedValue: T
     
     public init(_ wrappedValue: T) {

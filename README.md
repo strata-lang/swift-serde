@@ -1,7 +1,3 @@
-## Test cases todo
-- Invalid values in arrays, dictionary keys, and dictionary values.
-- STOP including invalid values in error messages (could leak PII) ... consider a feature flag to enable/disable.
-- Test encoding/decoding an empty array
-- Test encoding/decoding empty dictionaries    
-- Support a feature flag to NOT encode as strings.
-- Support sets
+## Future enhancements
+- Add a configurable option to NOT encode StringCodable wrappers as Strings and use the native type instead. This can enable interoperability with wire formats aside from JSON.
+- Add a configurable option to NOT include invalid values in error messages to provide tools to avoid leaking confidential information to error logs.

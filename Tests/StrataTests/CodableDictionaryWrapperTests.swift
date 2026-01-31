@@ -294,3 +294,96 @@ func decodeWrapperIfPresent() throws {
     #expect(decodedMissingKey.requiredId == 999)
     #expect(decodedMissingKey.optionalId == nil)
 }
+@Test("Empty dictionary encodes and decodes correctly")
+func emptyDictionary() throws {
+    struct Model: Codable, Equatable {
+        let dict: [Int64: String]
+        
+        enum CodingKeys: String, CodingKey {
+            case dict
+        }
+        
+        init(dict: [Int64: String]) {
+            self.dict = dict
+        }
+        
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.dict = try container.decodeWrapper(DictionaryWithStringCodableKeys<Int64, String>.self, forKey: .dict)
+        }
+        
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(DictionaryWithStringCodableKeys(dict), forKey: .dict)
+        }
+    }
+    
+    let input = Model(dict: [:])
+    let encoded = try JSONEncoder().encode(input)
+    let jsonString = String(data: encoded, encoding: .utf8)!
+    #expect(jsonString.contains("{}"))
+    
+    let decoded = try JSONDecoder().decode(Model.self, from: encoded)
+    #expect(decoded == input)
+    #expect(decoded.dict.isEmpty)
+}
+
+@Test("Invalid dictionary key throws error")
+func invalidDictionaryKey() throws {
+    let jsonString = """
+    {"dict": {"not-a-number": "value"}}
+    """
+    
+    struct Model: Codable {
+        let dict: [Int64: String]
+        
+        enum CodingKeys: String, CodingKey {
+            case dict
+        }
+        
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.dict = try container.decodeWrapper(DictionaryWithStringCodableKeys<Int64, String>.self, forKey: .dict)
+        }
+        
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(DictionaryWithStringCodableKeys(dict), forKey: .dict)
+        }
+    }
+    
+    let jsonData = jsonString.data(using: .utf8)!
+    expectThrowsDataCorruptedError("Invalid Int64 key: not-a-number", at: "/dict/not-a-number") {
+        _ = try JSONDecoder().decode(Model.self, from: jsonData)
+    }
+}
+
+@Test("Invalid dictionary value throws error")
+func invalidDictionaryValue() throws {
+    let jsonString = """
+    {"dict": {"key": "invalid-int"}}
+    """
+    
+    struct Model: Codable {
+        let dict: [String: Int64]
+        
+        enum CodingKeys: String, CodingKey {
+            case dict
+        }
+        
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.dict = try container.decodeWrapper(DictionaryWithStringCodableValues<Int64>.self, forKey: .dict)
+        }
+        
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(DictionaryWithStringCodableValues(dict), forKey: .dict)
+        }
+    }
+    
+    let jsonData = jsonString.data(using: .utf8)!
+    expectThrowsDataCorruptedError("Invalid Int64 string: invalid-int", at: "/dict/key") {
+        _ = try JSONDecoder().decode(Model.self, from: jsonData)
+    }
+}

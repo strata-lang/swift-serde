@@ -1,3 +1,39 @@
+/**
+ A protocol for types that wrap other codable values.
+ 
+ Types conforming to `CodableWrapper` provide a mechanism to transform values during
+ encoding and decoding. This is useful for applying transformations (like encoding
+ values as strings) while maintaining type safety.
+ 
+ The protocol requires:
+ - An associated type `WrappedCodable` representing the underlying value type
+ - An initializer that wraps a value
+ - An `unwrap()` method that extracts the underlying value
+ 
+ Common conformers include:
+ - `StringCodable`: Wraps `LosslessStringConvertible` types to encode/decode as strings
+ - `SafeInt`: Wraps `Int64` values with JavaScript safe integer range validation
+ - Collection types (`Optional`, `Array`, `Set`, `Dictionary`) automatically conform when their elements conform
+ 
+ Example:
+ ```swift
+ struct MyData: Codable {
+     let id: Int64
+     
+     init(from decoder: Decoder) throws {
+         let container = try decoder.container(keyedBy: CodingKeys.self)
+         // Decode using StringCodable wrapper and automatically unwrap
+         self.id = try container.decodeWrapper(StringCodable<Int64>.self, forKey: .id)
+     }
+     
+     func encode(to encoder: Encoder) throws {
+         var container = encoder.container(keyedBy: CodingKeys.self)
+         // Wrap the value before encoding
+         try container.encode(StringCodable(id), forKey: .id)
+     }
+ }
+ ```
+ */
 public protocol CodableWrapper {
     associatedtype WrappedCodable
     init(_ wrappedCodable: WrappedCodable)

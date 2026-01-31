@@ -484,3 +484,70 @@ func setOfInt64() throws {
     #expect(jsonString.contains("\"9223372036854775807\""))
     #expect(jsonString.contains("\"-9223372036854775808\""))
 }
+@Test("Empty array encodes and decodes correctly")
+func emptyArray() throws {
+    let original: [Int64] = []
+    let test = CollectionTest<[Int64], [StringCodable<Int64>]>(original)
+    
+    let encoder = JSONEncoder()
+    let jsonData = try encoder.encode(test)
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    #expect(jsonString.contains("[]"))
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[Int64], [StringCodable<Int64>]>.self, from: jsonData)
+    #expect(decoded.value == original)
+    #expect(decoded.value.isEmpty)
+}
+
+@Test("Empty set encodes and decodes correctly")
+func emptySet() throws {
+    let original: Set<Int64> = []
+    let test = CollectionTest<Set<Int64>, Set<StringCodable<Int64>>>(original)
+    
+    let encoder = JSONEncoder()
+    let jsonData = try encoder.encode(test)
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    #expect(jsonString.contains("[]"))
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<Set<Int64>, Set<StringCodable<Int64>>>.self, from: jsonData)
+    #expect(decoded.value == original)
+    #expect(decoded.value.isEmpty)
+}
+
+@Test("Empty nested array encodes and decodes correctly")
+func emptyNestedArray() throws {
+    let original: [[Int64]] = [[], [], []]
+    let test = CollectionTest<[[Int64]], [[StringCodable<Int64>]]>(original)
+    
+    let encoder = JSONEncoder()
+    let jsonData = try encoder.encode(test)
+    let jsonString = String(data: jsonData, encoding: .utf8)!
+    #expect(jsonString.contains("[[],[],[]]"))
+    
+    let decoded = try JSONDecoder().decode(CollectionTest<[[Int64]], [[StringCodable<Int64>]]>.self, from: jsonData)
+    #expect(decoded.value == original)
+}
+
+@Test("Invalid value in array throws error")
+func invalidValueInArray() throws {
+    let jsonString = """
+    {"value": ["1", "not-a-number", "3"]}
+    """
+    let jsonData = jsonString.data(using: .utf8)!
+    
+    expectThrowsDataCorruptedError("Invalid Int64 string: not-a-number", at: "/value/Index 1") {
+        _ = try JSONDecoder().decode(CollectionTest<[Int64], [StringCodable<Int64>]>.self, from: jsonData)
+    }
+}
+
+@Test("Invalid value in nested array throws error with correct path")
+func invalidValueInNestedArray() throws {
+    let jsonString = """
+    {"value": [["1", "2"], ["3", "invalid"], ["5"]]}
+    """
+    let jsonData = jsonString.data(using: .utf8)!
+    
+    expectThrowsDataCorruptedError("Invalid Int64 string: invalid", at: "/value/Index 1/Index 1") {
+        _ = try JSONDecoder().decode(CollectionTest<[[Int64]], [[StringCodable<Int64>]]>.self, from: jsonData)
+    }
+}

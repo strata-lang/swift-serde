@@ -1,10 +1,14 @@
 // MARK: - Key Coders
+// Implementation details - do not use these types directly. Use the public type aliases instead.
 
+/// Internal protocol for customizing dictionary key encoding/decoding behavior.
+/// Do not conform to this protocol directly. Use the provided type aliases instead.
 public protocol DictionaryKeyCoder {
     associatedtype Key: Hashable & Codable & LosslessStringConvertible
     static func decodeKey<CK: CodingKey>(_ containerKey: KeyedDecodingContainer<CK>.Key, in container: KeyedDecodingContainer<CK>) throws -> Key
 }
 
+/// Internal implementation - do not use directly.
 public struct DefaultDictionaryKeyCoder: DictionaryKeyCoder {
     public typealias Key = String
     
@@ -13,6 +17,7 @@ public struct DefaultDictionaryKeyCoder: DictionaryKeyCoder {
     }
 }
 
+/// Internal implementation - do not use directly.
 public struct LosslessStringConvertibleDictionaryKeyCoder<
     K: Hashable & Codable & LosslessStringConvertible
 >: DictionaryKeyCoder {
@@ -31,7 +36,10 @@ public struct LosslessStringConvertibleDictionaryKeyCoder<
 }
 
 // MARK: - Value Coders
+// Implementation details - do not use these types directly. Use the public type aliases instead.
 
+/// Internal protocol for customizing dictionary value encoding/decoding behavior.
+/// Do not conform to this protocol directly. Use the provided type aliases instead.
 public protocol DictionaryValueCoder {
     associatedtype Value: Codable
     static func decodeValue<CK: CodingKey>(_ containerKey: KeyedDecodingContainer<CK>.Key, in container: KeyedDecodingContainer<CK>) throws -> Value
@@ -43,6 +51,7 @@ public protocol DictionaryValueCoder {
     ) throws
 }
 
+/// Internal implementation - do not use directly.
 public struct DefaultDictionaryValueCoder<V: Codable>: DictionaryValueCoder {
     public typealias Value = V
     
@@ -59,6 +68,7 @@ public struct DefaultDictionaryValueCoder<V: Codable>: DictionaryValueCoder {
     }
 }
 
+/// Internal implementation - do not use directly.
 public struct LosslessStringConvertibleDictionaryValueCoder<V: Codable & LosslessStringConvertible>: DictionaryValueCoder {
     public typealias Value = V
     
@@ -100,6 +110,8 @@ public struct LosslessStringConvertibleDictionaryValueCoder<V: Codable & Lossles
 
 // MARK: - Dictionary Wrappers
 
+/// Internal implementation of a dictionary wrapper with configurable key and value encoding strategies.
+/// Users should use the public type aliases instead of this type directly.
 public struct CodableDictionaryWrapper<
     KeyCoder: DictionaryKeyCoder,
     ValueCoder: DictionaryValueCoder
@@ -152,6 +164,41 @@ extension CodableDictionaryWrapper: Equatable where Value: Equatable {
     }
 }
 
+/**
+ A type alias for dictionaries with `LosslessStringConvertible` keys that are encoded/decoded as strings.
+ 
+ This wrapper allows you to use types like `Int64`, `Bool`, or other `LosslessStringConvertible` types
+ as dictionary keys in JSON. Since JSON only supports string keys, these types are automatically
+ converted to/from strings during encoding and decoding.
+ 
+ Example:
+ ```swift
+ struct Data: Codable {
+     let userScores: [Int64: String]
+     
+     init(from decoder: Decoder) throws {
+         let container = try decoder.container(keyedBy: CodingKeys.self)
+         self.userScores = try container.decodeWrapper(
+             DictionaryWithStringCodableKeys<Int64, String>.self,
+             forKey: .userScores
+         )
+     }
+     
+     func encode(to encoder: Encoder) throws {
+         var container = encoder.container(keyedBy: CodingKeys.self)
+         try container.encode(
+             DictionaryWithStringCodableKeys(userScores),
+             forKey: .userScores
+         )
+     }
+ }
+ ```
+ 
+ Encodes to JSON:
+ ```json
+ {"userScores": {"100": "Alice", "200": "Bob"}}
+ ```
+ */
 public typealias DictionaryWithStringCodableKeys<
     K: Hashable & Codable & LosslessStringConvertible,
     V: Codable
@@ -160,6 +207,40 @@ public typealias DictionaryWithStringCodableKeys<
     DefaultDictionaryValueCoder<V>
 >
 
+/**
+ A type alias for dictionaries with `LosslessStringConvertible` values that are encoded/decoded as strings.
+ 
+ This wrapper encodes dictionary values as JSON strings instead of their native types. This is useful
+ for preserving precision of large integers or ensuring consistent string representation.
+ 
+ Example:
+ ```swift
+ struct Data: Codable {
+     let prices: [String: Int64]
+     
+     init(from decoder: Decoder) throws {
+         let container = try decoder.container(keyedBy: CodingKeys.self)
+         self.prices = try container.decodeWrapper(
+             DictionaryWithStringCodableValues<Int64>.self,
+             forKey: .prices
+         )
+     }
+     
+     func encode(to encoder: Encoder) throws {
+         var container = encoder.container(keyedBy: CodingKeys.self)
+         try container.encode(
+             DictionaryWithStringCodableValues(prices),
+             forKey: .prices
+         )
+     }
+ }
+ ```
+ 
+ Encodes to JSON:
+ ```json
+ {"prices": {"item1": "9223372036854775807", "item2": "100"}}
+ ```
+ */
 public typealias DictionaryWithStringCodableValues<
     V: Codable & LosslessStringConvertible
 > = CodableDictionaryWrapper<
@@ -167,6 +248,40 @@ public typealias DictionaryWithStringCodableValues<
     LosslessStringConvertibleDictionaryValueCoder<V>
 >
 
+/**
+ A type alias for dictionaries where both keys and values are `LosslessStringConvertible` and encoded/decoded as strings.
+ 
+ This combines the behavior of `DictionaryWithStringCodableKeys` and `DictionaryWithStringCodableValues`,
+ encoding both keys and values as JSON strings.
+ 
+ Example:
+ ```swift
+ struct Data: Codable {
+     let mapping: [Int64: Int64]
+     
+     init(from decoder: Decoder) throws {
+         let container = try decoder.container(keyedBy: CodingKeys.self)
+         self.mapping = try container.decodeWrapper(
+             DictionaryWithStringCodableKeysAndValues<Int64, Int64>.self,
+             forKey: .mapping
+         )
+     }
+     
+     func encode(to encoder: Encoder) throws {
+         var container = encoder.container(keyedBy: CodingKeys.self)
+         try container.encode(
+             DictionaryWithStringCodableKeysAndValues(mapping),
+             forKey: .mapping
+         )
+     }
+ }
+ ```
+ 
+ Encodes to JSON:
+ ```json
+ {"mapping": {"100": "200", "300": "400"}}
+ ```
+ */
 public typealias DictionaryWithStringCodableKeysAndValues<
     K: Hashable & Codable & LosslessStringConvertible,
     V: Codable & LosslessStringConvertible
