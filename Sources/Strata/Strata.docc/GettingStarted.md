@@ -56,9 +56,9 @@ struct User: Codable {
 }
 ```
 
-## Using SafeInt
+## Using SafeInt and SafeUInt
 
-The `SafeInt` wrapper ensures integer values stay within JavaScript's safe integer range:
+The `SafeInt` and `SafeUInt` wrappers ensure integer values stay within JavaScript's safe integer range:
 
 ```swift
 struct Transaction: Codable {
@@ -87,22 +87,6 @@ struct Transaction: Codable {
 The `Clamped` property wrapper allows you to enforce value constraints at runtime during encoding and decoding. This is particularly useful for ensuring data integrity when working with external APIs or user input.
 
 To create a custom clamped type, conform to the `ClampedCodable` protocol and provide the bounds:
-
-### Example: Percentage
-
-A percentage value clamped between 0.0 and 100.0:
-
-```swift
-public struct Percentage: ClampedCodable {
-    public typealias Value = Double
-    public static let minimum: Double = 0.0
-    public static let maximum: Double = 100.0
-}
-
-struct Product: Codable {
-    @Clamped<Percentage> var discount: Double
-}
-```
 
 ### Example: Positive Integer
 
