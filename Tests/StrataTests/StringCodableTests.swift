@@ -24,7 +24,7 @@ fileprivate struct Just<T: Codable & LosslessStringConvertible & Equatable & Has
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.value = try container.decode(StringCodable<T>.self, forKey: .value).unwrap()
+        self.value = try container.decodeWrapper(StringCodable<T>.self, forKey: .value)
     }
     
     func encode(to encoder: Encoder) throws {
@@ -64,8 +64,7 @@ fileprivate struct CollectionTest<T: Codable & Equatable, U: Codable & Equatable
     
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let wrapped = try container.decode(U.self, forKey: .value)
-        self.value = wrapped.unwrap()
+        self.value = try container.decodeWrapper(U.self, forKey: .value)
     }
     
     func encode(to encoder: Encoder) throws {

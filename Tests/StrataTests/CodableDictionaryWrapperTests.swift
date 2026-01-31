@@ -27,15 +27,15 @@ fileprivate struct TestModel<T: Hashable & Codable & LosslessStringConvertible>:
 
     init(from: Decoder) throws {
         let container = try from.container(keyedBy: CodingKeys.self)
-        self.keys = try container.decode(DictionaryWithStringCodableKeys<T, String>.self, forKey: .keys).unwrap()
-        self.values = try container.decode(DictionaryWithStringCodableValues<T>.self, forKey: .values).unwrap()
-        self.keysAndValues = try container.decode(DictionaryWithStringCodableKeysAndValues<T, T>.self, forKey: .keysAndValues).unwrap()
+        self.keys = try container.decodeWrapper(DictionaryWithStringCodableKeys<T, String>.self, forKey: .keys)
+        self.values = try container.decodeWrapper(DictionaryWithStringCodableValues<T>.self, forKey: .values)
+        self.keysAndValues = try container.decodeWrapper(DictionaryWithStringCodableKeysAndValues<T, T>.self, forKey: .keysAndValues)
         
         // Decode optional values manually using StringCodable<T>?
         let optionalValuesWrapper = try container.decode([String: StringCodable<T>?].self, forKey: .optionalValues)
         self.optionalValues = optionalValuesWrapper.mapValues { $0?.unwrap() }
         
-        let keysAndOptionalValuesDecoded = try container.decode(DictionaryWithStringCodableKeys<T, StringCodable<T>?>.self, forKey: .keysAndOptionalValues).unwrap()
+        let keysAndOptionalValuesDecoded = try container.decodeWrapper(DictionaryWithStringCodableKeys<T, StringCodable<T>?>.self, forKey: .keysAndOptionalValues)
         self.keysAndOptionalValues = keysAndOptionalValuesDecoded.mapValues { $0?.unwrap() }
     }
 
@@ -241,4 +241,56 @@ func decodeMixedNativeAndStringRepresentations() throws {
     )
     
     #expect(output == expected)
+}
+
+@Test("decodeWrapperIfPresent handles optional wrapper fields")
+func decodeWrapperIfPresent() throws {
+    struct ModelWithOptionalField: Codable, Equatable {
+        let requiredId: Int64
+        let optionalId: Int64?
+        
+        enum CodingKeys: String, CodingKey {
+            case requiredId
+            case optionalId
+        }
+        
+        init(requiredId: Int64, optionalId: Int64?) {
+            self.requiredId = requiredId
+            self.optionalId = optionalId
+        }
+        
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.requiredId = try container.decodeWrapper(StringCodable<Int64>.self, forKey: .requiredId)
+            self.optionalId = try container.decodeWrapperIfPresent(StringCodable<Int64>.self, forKey: .optionalId)
+        }
+        
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(StringCodable(requiredId), forKey: .requiredId)
+            try container.encode(optionalId.map { StringCodable($0) }, forKey: .optionalId)
+        }
+    }
+    
+    // Test with value present
+    let withValue = ModelWithOptionalField(requiredId: 100, optionalId: 200)
+    let encodedWithValue = try JSONEncoder().encode(withValue)
+    let decodedWithValue = try JSONDecoder().decode(ModelWithOptionalField.self, from: encodedWithValue)
+    #expect(decodedWithValue == withValue)
+    #expect(decodedWithValue.optionalId == 200)
+    
+    // Test with nil value
+    let withNil = ModelWithOptionalField(requiredId: 100, optionalId: nil)
+    let encodedWithNil = try JSONEncoder().encode(withNil)
+    let decodedWithNil = try JSONDecoder().decode(ModelWithOptionalField.self, from: encodedWithNil)
+    #expect(decodedWithNil == withNil)
+    #expect(decodedWithNil.optionalId == nil)
+    
+    // Test with missing key
+    let jsonMissingKey = """
+    {"requiredId": "999"}
+    """
+    let decodedMissingKey = try JSONDecoder().decode(ModelWithOptionalField.self, from: jsonMissingKey.data(using: .utf8)!)
+    #expect(decodedMissingKey.requiredId == 999)
+    #expect(decodedMissingKey.optionalId == nil)
 }
