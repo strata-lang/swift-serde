@@ -81,8 +81,4 @@ extension StringCodable: CodableWrapper {
     public func unwrap() -> T {
         wrappedValue
     }
-    
-    public static func wrap(_ wrappedCodable: T) -> StringCodable<T> {
-        .init(wrappedCodable)
-    }
 }

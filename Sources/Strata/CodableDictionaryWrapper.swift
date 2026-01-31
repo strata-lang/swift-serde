@@ -124,10 +124,6 @@ public struct CodableDictionaryWrapper<
         wrappedValue
     }
     
-    public static func wrap(_ value: [Key: Value]) -> Self {
-        .init(value)
-    }
-    
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DynamicCodingKey.self)
         var dict: [Key: Value] = [:]

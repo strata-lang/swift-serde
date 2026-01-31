@@ -1,62 +1,62 @@
 public protocol CodableWrapper {
     associatedtype WrappedCodable
+    init(_ wrappedCodable: WrappedCodable)
     func unwrap() -> WrappedCodable
-    static func wrap(_ wrappedCodable: WrappedCodable) -> Self
 }
 
 extension CodableWrapper {
-    static func wrap(_ wrappedCodable: WrappedCodable?) -> Self? {
+    public init?(_ wrappedCodable: WrappedCodable?) {
         guard let wrappedCodable = wrappedCodable else {
             return nil
         }
-        return .wrap(wrappedCodable)
+        self.init(wrappedCodable)
     }
 }
 
 extension Optional: CodableWrapper where Wrapped: CodableWrapper {
     public typealias WrappedCodable = Wrapped.WrappedCodable?
     
-    public func unwrap() -> WrappedCodable {
-        return self?.unwrap()
+    public init(_ wrappedCodable: WrappedCodable) {
+        self = wrappedCodable.map { Wrapped($0) }
     }
     
-    public static func wrap(_ wrappedCodable: WrappedCodable) -> Self {
-        return wrappedCodable.map(Wrapped.wrap)
+    public func unwrap() -> WrappedCodable {
+        return self?.unwrap()
     }
 }
 
 extension Array: CodableWrapper where Element: CodableWrapper {
     public typealias WrappedCodable = [Element.WrappedCodable]
     
-    public func unwrap() -> [Element.WrappedCodable] {
-        return map { $0.unwrap() }
+    public init(_ wrappedCodable: WrappedCodable) {
+        self = wrappedCodable.map { Element($0) }
     }
     
-    public static func wrap(_ wrappedCodable: WrappedCodable) -> Self {
-        .init(wrappedCodable.map(Element.wrap))
+    public func unwrap() -> [Element.WrappedCodable] {
+        return map { $0.unwrap() }
     }
 }
 
 extension Set: CodableWrapper where Element: CodableWrapper, Element.WrappedCodable: Hashable {
     public typealias WrappedCodable = Set<Element.WrappedCodable>
     
-    public func unwrap() -> WrappedCodable {
-        .init(map { $0.unwrap() })
+    public init(_ wrappedCodable: Set<Element.WrappedCodable>) {
+        self = .init(wrappedCodable.map { Element($0) })
     }
     
-    public static func wrap(_ wrappedCodable: Set<Element.WrappedCodable>) -> Set<Element> {
-        .init(wrappedCodable.map(Element.wrap))
+    public func unwrap() -> WrappedCodable {
+        .init(map { $0.unwrap() })
     }
 }
 
 extension Dictionary: CodableWrapper where Value: CodableWrapper {
     public typealias WrappedCodable = [Key: Value.WrappedCodable]
     
-    public func unwrap() -> WrappedCodable {
-        mapValues { $0.unwrap() }
+    public init(_ wrappedCodable: WrappedCodable) {
+        self = wrappedCodable.mapValues { Value($0) }
     }
     
-    public static func wrap(_ wrappedCodable: WrappedCodable) -> Self {
-        wrappedCodable.mapValues(Value.wrap)
+    public func unwrap() -> WrappedCodable {
+        mapValues { $0.unwrap() }
     }
 }

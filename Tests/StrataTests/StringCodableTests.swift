@@ -70,7 +70,7 @@ fileprivate struct CollectionTest<T: Codable & Equatable, U: Codable & Equatable
     
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(U.wrap(value), forKey: .value)
+        try container.encode(U(value), forKey: .value)
     }
     
     static func == (lhs: CollectionTest<T, U>, rhs: CollectionTest<T, U>) -> Bool {
