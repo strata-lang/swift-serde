@@ -3,6 +3,9 @@
  JavaScript safe integers are limited to 53-bit precision: -(2^53 - 1) to (2^53 - 1).
  Values outside this range will throw a `.dataCorrupted` error during encoding or decoding.
  
+ This is a typealias for `Clamped<SafeInt64>` which provides a convenient wrapper for
+ JavaScript-safe Int64 values with a compact encoding format (just the value, not the bounds).
+ 
  Example:
  ```swift
  struct Data: Codable {
@@ -11,84 +14,16 @@
  }
  ```
  */
-@propertyWrapper
-public struct SafeInt: Codable, Equatable, Hashable {
+public typealias SafeInt = Clamped<SafeInt64>
+
+extension SafeInt {
     /// JavaScript's MAX_SAFE_INTEGER: 2^53 - 1
-    public static let maxSafeInteger: Int64 = 9007199254740991
+    public static var maxSafeInteger: Int64 {
+        SafeInt64.maximum
+    }
     
     /// JavaScript's MIN_SAFE_INTEGER: -(2^53 - 1)
-    public static let minSafeInteger: Int64 = -9007199254740991
-    
-    public var wrappedValue: Int64
-    
-    /**
-     Initializes a SafeInt from an Int64 value.
-     Note: This initializer does not validate the range. Use this only when you're certain
-     the value is within the safe range, or use it with encoding/decoding which will validate.
-     */
-    public init(_ wrappedValue: Int64) {
-        self.wrappedValue = wrappedValue
-    }
-    
-    public init?(_ wrappedValue: Int64?) {
-        guard let wrappedValue = wrappedValue else {
-            return nil
-        }
-        self.init(wrappedValue)
-    }
-    
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let value = try container.decode(Int64.self)
-        
-        guard value >= Self.minSafeInteger && value <= Self.maxSafeInteger else {
-            throw DecodingError.dataCorrupted(
-                DecodingError.Context(
-                    codingPath: container.codingPath,
-                    debugDescription: "Value \(value) is outside JavaScript safe integer range (\(Self.minSafeInteger) to \(Self.maxSafeInteger))"
-                )
-            )
-        }
-        
-        self.wrappedValue = value
-    }
-    
-    public func encode(to encoder: Encoder) throws {
-        guard wrappedValue >= Self.minSafeInteger && wrappedValue <= Self.maxSafeInteger else {
-            throw EncodingError.invalidValue(
-                wrappedValue,
-                EncodingError.Context(
-                    codingPath: encoder.codingPath,
-                    debugDescription: "Value \(wrappedValue) is outside JavaScript safe integer range (\(Self.minSafeInteger) to \(Self.maxSafeInteger))"
-                )
-            )
-        }
-        
-        var container = encoder.singleValueContainer()
-        try container.encode(wrappedValue)
-    }
-    
-    public static func == (lhs: SafeInt, rhs: SafeInt) -> Bool {
-        lhs.wrappedValue == rhs.wrappedValue
-    }
-    
-    public static func == (lhs: SafeInt, rhs: Int64) -> Bool {
-        lhs.wrappedValue == rhs
-    }
-    
-    public static func == (lhs: Int64, rhs: SafeInt) -> Bool {
-        lhs == rhs.wrappedValue
-    }
-    
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(wrappedValue)
-    }
-}
-
-extension SafeInt: CodableWrapper {
-    public typealias WrappedCodable = Int64
-    
-    public func unwrap() -> Int64 {
-        wrappedValue
+    public static var minSafeInteger: Int64 {
+        SafeInt64.minimum
     }
 }
