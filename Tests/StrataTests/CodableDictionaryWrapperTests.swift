@@ -27,30 +27,30 @@ fileprivate struct TestModel<T: Hashable & Codable & LosslessStringConvertible>:
 
     init(from: Decoder) throws {
         let container = try from.container(keyedBy: CodingKeys.self)
-        self.keys = try container.decodeWrapper(DictionaryWithStringCodableKeys<T, String>.self, forKey: .keys)
-        self.values = try container.decodeWrapper(DictionaryWithStringCodableValues<T>.self, forKey: .values)
-        self.keysAndValues = try container.decodeWrapper(DictionaryWithStringCodableKeysAndValues<T, T>.self, forKey: .keysAndValues)
+        self.keys = try container.decodeWrapper(DictionaryWithCodableWrapperKeys<StringCodable<T>, String>.self, forKey: .keys)
+        self.values = try container.decodeWrapper(DictionaryWithCodableWrapperValues<StringCodable<T>>.self, forKey: .values)
+        self.keysAndValues = try container.decodeWrapper(DictionaryWithCodableWrapperKeysAndValues<StringCodable<T>, StringCodable<T>>.self, forKey: .keysAndValues)
         
         // Decode optional values manually using StringCodable<T>?
         let optionalValuesWrapper = try container.decode([String: StringCodable<T>?].self, forKey: .optionalValues)
         self.optionalValues = optionalValuesWrapper.mapValues { $0?.unwrap() }
         
-        let keysAndOptionalValuesDecoded = try container.decodeWrapper(DictionaryWithStringCodableKeys<T, StringCodable<T>?>.self, forKey: .keysAndOptionalValues)
+        let keysAndOptionalValuesDecoded = try container.decodeWrapper(DictionaryWithCodableWrapperKeys<StringCodable<T>, StringCodable<T>?>.self, forKey: .keysAndOptionalValues)
         self.keysAndOptionalValues = keysAndOptionalValuesDecoded.mapValues { $0?.unwrap() }
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(DictionaryWithStringCodableKeys(keys), forKey: .keys)
-        try container.encode(DictionaryWithStringCodableValues(values), forKey: .values)
-        try container.encode(DictionaryWithStringCodableKeysAndValues(keysAndValues), forKey: .keysAndValues)
+        try container.encode(DictionaryWithCodableWrapperKeys<StringCodable<T>, String>(keys), forKey: .keys)
+        try container.encode(DictionaryWithCodableWrapperValues<StringCodable<T>>(values), forKey: .values)
+        try container.encode(DictionaryWithCodableWrapperKeysAndValues<StringCodable<T>, StringCodable<T>>(keysAndValues), forKey: .keysAndValues)
         
         // Encode optional values manually using StringCodable<T>?
         let optionalValuesWrapper = optionalValues.mapValues { $0.map { StringCodable($0) } }
         try container.encode(optionalValuesWrapper, forKey: .optionalValues)
         
         let keysAndOptionalValuesWrapper = keysAndOptionalValues.mapValues { $0.map { StringCodable($0) } }
-        try container.encode(DictionaryWithStringCodableKeys(keysAndOptionalValuesWrapper), forKey: .keysAndOptionalValues)
+        try container.encode(DictionaryWithCodableWrapperKeys<StringCodable<T>, StringCodable<T>?>(keysAndOptionalValuesWrapper), forKey: .keysAndOptionalValues)
     }
 }
 
@@ -309,12 +309,12 @@ func emptyDictionary() throws {
         
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.dict = try container.decodeWrapper(DictionaryWithStringCodableKeys<Int64, String>.self, forKey: .dict)
+            self.dict = try container.decodeWrapper(DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>.self, forKey: .dict)
         }
         
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(DictionaryWithStringCodableKeys(dict), forKey: .dict)
+            try container.encode(DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>(dict), forKey: .dict)
         }
     }
     
@@ -343,12 +343,12 @@ func invalidDictionaryKey() throws {
         
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.dict = try container.decodeWrapper(DictionaryWithStringCodableKeys<Int64, String>.self, forKey: .dict)
+            self.dict = try container.decodeWrapper(DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>.self, forKey: .dict)
         }
         
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(DictionaryWithStringCodableKeys(dict), forKey: .dict)
+            try container.encode(DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>(dict), forKey: .dict)
         }
     }
     
@@ -373,12 +373,12 @@ func invalidDictionaryValue() throws {
         
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.dict = try container.decodeWrapper(DictionaryWithStringCodableValues<Int64>.self, forKey: .dict)
+            self.dict = try container.decodeWrapper(DictionaryWithCodableWrapperValues<StringCodable<Int64>>.self, forKey: .dict)
         }
         
         func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(DictionaryWithStringCodableValues(dict), forKey: .dict)
+            try container.encode(DictionaryWithCodableWrapperValues<StringCodable<Int64>>(dict), forKey: .dict)
         }
     }
     

@@ -8,15 +8,15 @@ extension KeyedDecodingContainer {
     /// Example:
     /// ```swift
     /// // Before:
-    /// self.keys = try container.decode(DictionaryWithStringCodableKeys<T, String>.self, forKey: .keys).unwrap()
+    /// self.keys = try container.decode(DictionaryWithCodableWrapperKeys<StringCodable<T>, String>.self, forKey: .keys).unwrap()
     ///
     /// // After:
-    /// self.keys = try container.decodeWrapper(DictionaryWithStringCodableKeys<T, String>.self, forKey: .keys)
+    /// self.keys = try container.decodeWrapper(DictionaryWithCodableWrapperKeys<StringCodable<T>, String>.self, forKey: .keys)
     /// ```
     ///
     /// For encoding, the unlabeled initializer is already clean:
     /// ```swift
-    /// try container.encode(DictionaryWithStringCodableKeys(keys), forKey: .keys)
+    /// try container.encode(DictionaryWithCodableWrapperKeys<StringCodable<T>, String>(keys), forKey: .keys)
     /// ```
     public func decodeWrapper<T>(_ type: T.Type, forKey key: Key) throws -> T.WrappedCodable where T: CodableWrapper & Decodable {
         try decode(T.self, forKey: key).unwrap()
@@ -38,4 +38,3 @@ extension KeyedDecodingContainer {
         try decodeIfPresent(T.self, forKey: key)?.unwrap()
     }
 }
-

@@ -326,7 +326,7 @@ func dictionaryInt64ToString() throws {
         Int64.min: "min"
     ]
     
-    let test = CollectionTest<[Int64: String], DictionaryWithStringCodableKeys<Int64, String>>(original)
+    let test = CollectionTest<[Int64: String], DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>>(original)
     
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
@@ -338,7 +338,7 @@ func dictionaryInt64ToString() throws {
     """
     #expect(jsonString == expectedJSON)
     
-    let decoded = try JSONDecoder().decode(CollectionTest<[Int64: String], DictionaryWithStringCodableKeys<Int64, String>>.self, from: jsonData)
+    let decoded = try JSONDecoder().decode(CollectionTest<[Int64: String], DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>>.self, from: jsonData)
     #expect(decoded.value == original)
 }
 
@@ -396,7 +396,7 @@ func dictionaryContainingInt64KeyedDictionary() throws {
         "group2": [Int64.max: "max", Int64.min: "min"]
     ]
     
-    let test = CollectionTest<[String: [Int64: String]], [String: DictionaryWithStringCodableKeys<Int64, String>]>(original)
+    let test = CollectionTest<[String: [Int64: String]], [String: DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>]>(original)
     
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys
@@ -408,7 +408,7 @@ func dictionaryContainingInt64KeyedDictionary() throws {
     """
     #expect(jsonString == expectedJSON)
     
-    let decoded = try JSONDecoder().decode(CollectionTest<[String: [Int64: String]], [String: DictionaryWithStringCodableKeys<Int64, String>]>.self, from: jsonData)
+    let decoded = try JSONDecoder().decode(CollectionTest<[String: [Int64: String]], [String: DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>]>.self, from: jsonData)
     #expect(decoded.value == original)
 }
 

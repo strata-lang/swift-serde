@@ -164,54 +164,88 @@ extension CodableDictionaryWrapper: Equatable where Value: Equatable {
     }
 }
 
+// MARK: - CodableWrapper Support
+
+/// Internal implementation - do not use directly.
+public struct CodableWrapperDictionaryKeyCoder<
+    W: CodableWrapper & Codable
+>: DictionaryKeyCoder where W.WrappedCodable: Hashable & Codable & LosslessStringConvertible {
+    public typealias Key = W.WrappedCodable
+    
+    public static func decodeKey<CK: CodingKey>(_ containerKey: KeyedDecodingContainer<CK>.Key, in container: KeyedDecodingContainer<CK>) throws -> Key {
+        // For dictionary keys, we parse the string key directly using LosslessStringConvertible
+        // rather than decoding through the wrapper, because JSON keys are always strings
+        guard let decodedKey = Key(containerKey.stringValue) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: containerKey,
+                in: container,
+                debugDescription: "Invalid \(Key.self) key: \(containerKey.stringValue)"
+            )
+        }
+        return decodedKey
+    }
+}
+
+/// Internal implementation - do not use directly.
+public struct CodableWrapperDictionaryValueCoder<W: CodableWrapper & Codable>: DictionaryValueCoder where W.WrappedCodable: Codable {
+    public typealias Value = W.WrappedCodable
+    
+    public static func decodeValue<CK: CodingKey>(_ containerKey: KeyedDecodingContainer<CK>.Key, in container: KeyedDecodingContainer<CK>) throws -> Value {
+        let wrapper = try container.decode(W.self, forKey: containerKey)
+        return wrapper.unwrap()
+    }
+    
+    public static func encode<CK: CodingKey>(
+        _ value: Value,
+        forKey key: KeyedEncodingContainer<CK>.Key,
+        in container: inout KeyedEncodingContainer<CK>
+    ) throws {
+        try container.encode(W(value), forKey: key)
+    }
+}
+
 /**
- A type alias for dictionaries with `LosslessStringConvertible` keys that are encoded/decoded as strings.
+ A type alias for dictionaries with `CodableWrapper` keys that unwrap to `LosslessStringConvertible` types.
  
- This wrapper allows you to use types like `Int64`, `Bool`, or other `LosslessStringConvertible` types
- as dictionary keys in JSON. Since JSON only supports string keys, these types are automatically
- converted to/from strings during encoding and decoding.
+ This wrapper allows you to use wrapped types like `StringCodable<Int64>` or `SafeInt` as dictionary keys.
+ The keys are encoded using their wrapper's `Codable` conformance and then unwrapped to their underlying values.
  
  Example:
  ```swift
  struct Data: Codable {
-     let userScores: [Int64: String]
+     let scores: [Int64: String]
      
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
-         self.userScores = try container.decodeWrapper(
-             DictionaryWithStringCodableKeys<Int64, String>.self,
-             forKey: .userScores
+         self.scores = try container.decodeWrapper(
+             DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>.self,
+             forKey: .scores
          )
      }
      
      func encode(to encoder: Encoder) throws {
          var container = encoder.container(keyedBy: CodingKeys.self)
          try container.encode(
-             DictionaryWithStringCodableKeys(userScores),
-             forKey: .userScores
+             DictionaryWithCodableWrapperKeys<StringCodable<Int64>, String>(scores),
+             forKey: .scores
          )
      }
  }
  ```
- 
- Encodes to JSON:
- ```json
- {"userScores": {"100": "Alice", "200": "Bob"}}
- ```
  */
-public typealias DictionaryWithStringCodableKeys<
-    K: Hashable & Codable & LosslessStringConvertible,
+public typealias DictionaryWithCodableWrapperKeys<
+    KW: CodableWrapper & Codable,
     V: Codable
 > = CodableDictionaryWrapper<
-    LosslessStringConvertibleDictionaryKeyCoder<K>,
+    CodableWrapperDictionaryKeyCoder<KW>,
     DefaultDictionaryValueCoder<V>
->
+> where KW.WrappedCodable: Hashable & Codable & LosslessStringConvertible
 
 /**
- A type alias for dictionaries with `LosslessStringConvertible` values that are encoded/decoded as strings.
+ A type alias for dictionaries with `CodableWrapper` values.
  
- This wrapper encodes dictionary values as JSON strings instead of their native types. This is useful
- for preserving precision of large integers or ensuring consistent string representation.
+ This wrapper encodes dictionary values using their wrapper's `Codable` conformance and unwraps them
+ to their underlying values when decoding.
  
  Example:
  ```swift
@@ -221,7 +255,7 @@ public typealias DictionaryWithStringCodableKeys<
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          self.prices = try container.decodeWrapper(
-             DictionaryWithStringCodableValues<Int64>.self,
+             DictionaryWithCodableWrapperValues<StringCodable<Int64>>.self,
              forKey: .prices
          )
      }
@@ -229,30 +263,25 @@ public typealias DictionaryWithStringCodableKeys<
      func encode(to encoder: Encoder) throws {
          var container = encoder.container(keyedBy: CodingKeys.self)
          try container.encode(
-             DictionaryWithStringCodableValues(prices),
+             DictionaryWithCodableWrapperValues<StringCodable<Int64>>(prices),
              forKey: .prices
          )
      }
  }
  ```
- 
- Encodes to JSON:
- ```json
- {"prices": {"item1": "9223372036854775807", "item2": "100"}}
- ```
  */
-public typealias DictionaryWithStringCodableValues<
-    V: Codable & LosslessStringConvertible
+public typealias DictionaryWithCodableWrapperValues<
+    VW: CodableWrapper & Codable
 > = CodableDictionaryWrapper<
     DefaultDictionaryKeyCoder,
-    LosslessStringConvertibleDictionaryValueCoder<V>
->
+    CodableWrapperDictionaryValueCoder<VW>
+> where VW.WrappedCodable: Codable
 
 /**
- A type alias for dictionaries where both keys and values are `LosslessStringConvertible` and encoded/decoded as strings.
+ A type alias for dictionaries where both keys and values are `CodableWrapper` types.
  
- This combines the behavior of `DictionaryWithStringCodableKeys` and `DictionaryWithStringCodableValues`,
- encoding both keys and values as JSON strings.
+ This combines the behavior of `DictionaryWithCodableWrapperKeys` and `DictionaryWithCodableWrapperValues`,
+ encoding both keys and values using their wrapper's `Codable` conformance.
  
  Example:
  ```swift
@@ -262,7 +291,7 @@ public typealias DictionaryWithStringCodableValues<
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          self.mapping = try container.decodeWrapper(
-             DictionaryWithStringCodableKeysAndValues<Int64, Int64>.self,
+             DictionaryWithCodableWrapperKeysAndValues<StringCodable<Int64>, StringCodable<Int64>>.self,
              forKey: .mapping
          )
      }
@@ -270,22 +299,17 @@ public typealias DictionaryWithStringCodableValues<
      func encode(to encoder: Encoder) throws {
          var container = encoder.container(keyedBy: CodingKeys.self)
          try container.encode(
-             DictionaryWithStringCodableKeysAndValues(mapping),
+             DictionaryWithCodableWrapperKeysAndValues<StringCodable<Int64>, StringCodable<Int64>>(mapping),
              forKey: .mapping
          )
      }
  }
  ```
- 
- Encodes to JSON:
- ```json
- {"mapping": {"100": "200", "300": "400"}}
- ```
  */
-public typealias DictionaryWithStringCodableKeysAndValues<
-    K: Hashable & Codable & LosslessStringConvertible,
-    V: Codable & LosslessStringConvertible
+public typealias DictionaryWithCodableWrapperKeysAndValues<
+    KW: CodableWrapper & Codable,
+    VW: CodableWrapper & Codable
 > = CodableDictionaryWrapper<
-    LosslessStringConvertibleDictionaryKeyCoder<K>,
-    LosslessStringConvertibleDictionaryValueCoder<V>
->
+    CodableWrapperDictionaryKeyCoder<KW>,
+    CodableWrapperDictionaryValueCoder<VW>
+> where KW.WrappedCodable: Hashable & Codable & LosslessStringConvertible, VW.WrappedCodable: Codable
