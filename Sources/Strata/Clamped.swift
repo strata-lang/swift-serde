@@ -1,25 +1,25 @@
 /**
- Protocol that enables creating clamped property wrappers with compile-time defined bounds.
+ Protocol that enables creating bounded property wrappers with compile-time defined bounds.
  
  Conforming types must specify an associated `Value` type and static `minimum` and `maximum` values
  that define the valid range. The property wrapper will validate values during encoding/decoding
  and throw errors for out-of-range values.
  
- To create a custom clamped type, conform to this protocol and provide the bounds:
+ To create a custom bounded type, conform to this protocol and provide the bounds:
  ```swift
- struct Percentage: ClampedCodable {
+ struct Percentage: BoundedCodable {
      typealias Value = Double
      static let minimum: Double = 0.0
      static let maximum: Double = 100.0
  }
  
  struct Product: Codable {
-     @Clamped<Percentage> var discount: Double
+     @Bounded<Percentage> var discount: Double
  }
  ```
  */
-public protocol ClampedCodable {
-    /// The underlying value type that will be clamped (must be Codable, Comparable, and Hashable)
+public protocol BoundedCodable {
+    /// The underlying value type that will be bounded (must be Codable, Comparable, and Hashable)
     associatedtype Value: Codable & Comparable & Hashable
     
     /// The minimum allowed value
@@ -30,23 +30,23 @@ public protocol ClampedCodable {
 }
 
 /**
- A generic property wrapper that enforces value constraints based on a `ClampedCodable` conforming type.
+ A generic property wrapper that enforces value constraints based on a `BoundedCodable` conforming type.
  The bounds are defined at compile-time via the generic type parameter, not encoded with each value.
  
  Example:
  ```swift
  struct Data: Codable {
-     @Clamped<SafeInt64> var id: Int64
-     @Clamped<SafeUInt64> var count: UInt64
+     @Bounded<SafeInt64> var id: Int64
+     @Bounded<SafeUInt64> var count: UInt64
  }
  ```
  */
 @propertyWrapper
-public struct Clamped<T: ClampedCodable>: Codable, Equatable, Hashable {
+public struct Bounded<T: BoundedCodable>: Codable, Equatable, Hashable {
     public var wrappedValue: T.Value
     
     /**
-     Initializes a Clamped wrapper with a value.
+     Initializes a Bounded wrapper with a value.
      Note: This initializer does not validate the range. Validation occurs during encoding/decoding.
      */
     public init(wrappedValue: T.Value) {
@@ -92,15 +92,15 @@ public struct Clamped<T: ClampedCodable>: Codable, Equatable, Hashable {
         try container.encode(wrappedValue)
     }
     
-    public static func == (lhs: Clamped<T>, rhs: Clamped<T>) -> Bool {
+    public static func == (lhs: Bounded<T>, rhs: Bounded<T>) -> Bool {
         lhs.wrappedValue == rhs.wrappedValue
     }
     
-    public static func == (lhs: Clamped<T>, rhs: T.Value) -> Bool {
+    public static func == (lhs: Bounded<T>, rhs: T.Value) -> Bool {
         lhs.wrappedValue == rhs
     }
     
-    public static func == (lhs: T.Value, rhs: Clamped<T>) -> Bool {
+    public static func == (lhs: T.Value, rhs: Bounded<T>) -> Bool {
         lhs == rhs.wrappedValue
     }
     
@@ -109,7 +109,7 @@ public struct Clamped<T: ClampedCodable>: Codable, Equatable, Hashable {
     }
 }
 
-extension Clamped: CodableWrapper {
+extension Bounded: CodableWrapper {
     public typealias WrappedCodable = T.Value
     
     public func unwrap() -> T.Value {
@@ -117,17 +117,17 @@ extension Clamped: CodableWrapper {
     }
 }
 
-// MARK: - Built-in Clamped Types
+// MARK: - Built-in Bounded Types
 
 /// Represents an Int64 value within JavaScript's safe integer range: -(2^53 - 1) to (2^53 - 1)
-public struct SafeInt64: ClampedCodable {
+public struct SafeInt64: BoundedCodable {
     public typealias Value = Int64
     public static let minimum: Int64 = -9007199254740991 // -(2^53 - 1)
     public static let maximum: Int64 = 9007199254740991  // 2^53 - 1
 }
 
 /// Represents a UInt64 value within JavaScript's safe integer range: 0 to (2^53 - 1)
-public struct SafeUInt64: ClampedCodable {
+public struct SafeUInt64: BoundedCodable {
     public typealias Value = UInt64
     public static let minimum: UInt64 = 0
     public static let maximum: UInt64 = 9007199254740991  // 2^53 - 1

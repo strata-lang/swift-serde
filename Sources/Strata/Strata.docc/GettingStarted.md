@@ -82,29 +82,29 @@ struct Transaction: Codable {
 - Learn about ``CodableDictionaryWrapper`` for dynamic key handling
 - See ``KeyedDecodingContainer`` for custom decoding utilities
 
-## Creating Custom Clamped Types
+## Creating Custom Bounded Types
 
-The `Clamped` property wrapper allows you to enforce value constraints at runtime during encoding and decoding. This is particularly useful for ensuring data integrity when working with external APIs or user input.
+The `Bounded` property wrapper allows you to enforce value constraints at runtime during encoding and decoding. This is particularly useful for ensuring data integrity when working with external APIs or user input.
 
-To create a custom clamped type, conform to the `ClampedCodable` protocol and provide the bounds:
+To create a custom bounded type, conform to the `BoundedCodable` protocol and provide the bounds:
 
 ### Example: Positive Integer
 
-A positive integer clamped between 1 and 1000:
+A positive integer bounded between 1 and 1000:
 
 ```swift
-public struct PositiveInt: ClampedCodable {
+public struct PositiveInt: BoundedCodable {
     public typealias Value = Int
     public static let minimum: Int = 1
     public static let maximum: Int = 1000
 }
 
 struct Order: Codable {
-    @Clamped<PositiveInt> var quantity: Int
+    @Bounded<PositiveInt> var quantity: Int
 }
 ```
 
-### Using Built-in Clamped Types
+### Using Built-in Bounded Types
 
 The library provides built-in types for JavaScript safe integers:
 
@@ -119,12 +119,12 @@ Or use them with the generic wrapper:
 
 ```swift
 struct Data: Codable {
-    @Clamped<SafeInt64> var id: Int64
-    @Clamped<SafeUInt64> var count: UInt64
+    @Bounded<SafeInt64> var id: Int64
+    @Bounded<SafeUInt64> var count: UInt64
 }
 ```
 
-### How Clamped Works
+### How Bounded Works
 
 - **Compile-time bounds**: The minimum and maximum values are defined at compile time via the generic type parameter
 - **Runtime validation**: Values are validated during encoding and decoding
@@ -133,7 +133,7 @@ struct Data: Codable {
 
 ### Supported Types
 
-You can create clamped types for any type that conforms to `Codable`, `Comparable`, and `Hashable`:
+You can create bounded types for any type that conforms to `Codable`, `Comparable`, and `Hashable`:
 
 - `Int`, `Int8`, `Int16`, `Int32`, `Int64`
 - `UInt`, `UInt8`, `UInt16`, `UInt32`, `UInt64`

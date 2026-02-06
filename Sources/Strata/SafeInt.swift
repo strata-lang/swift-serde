@@ -3,7 +3,7 @@
  JavaScript safe integers are limited to 53-bit precision: -(2^53 - 1) to (2^53 - 1).
  Values outside this range will throw a `.dataCorrupted` error during encoding or decoding.
  
- This is a typealias for `Clamped<SafeInt64>` which provides a convenient wrapper for
+ This is a typealias for `Bounded<SafeInt64>` which provides a convenient wrapper for
  JavaScript-safe Int64 values with a compact encoding format (just the value, not the bounds).
  
  Example:
@@ -14,7 +14,7 @@
  }
  ```
  */
-public typealias SafeInt = Clamped<SafeInt64>
+public typealias SafeInt = Bounded<SafeInt64>
 
 extension SafeInt {
     /// JavaScript's MAX_SAFE_INTEGER: 2^53 - 1
