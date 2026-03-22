@@ -1,0 +1,99 @@
+/// Internal validation logic for RFC 3339 components.
+/// Used by both the parser (post-parse validation) and public type initializers.
+internal enum RFC3339Validator {
+
+    // MARK: - Date Validation
+
+    /// Validates year, month, and day as a valid Gregorian calendar date.
+    @inline(__always)
+    static func validateDate(year: Int, month: Int, day: Int) throws {
+        guard (1...12).contains(month) else {
+            throw ParseError.invalidValue(field: "month", value: month)
+        }
+        let maxDay = daysInMonth(year: year, month: month)
+        guard (1...maxDay).contains(day) else {
+            throw ParseError.invalidValue(field: "day", value: day)
+        }
+    }
+
+    // MARK: - Time Validation
+
+    /// Validates hour, minute, and second (allows leap second 60).
+    @inline(__always)
+    static func validateTime(hour: Int, minute: Int, second: Int) throws {
+        guard (0...23).contains(hour) else {
+            throw ParseError.invalidValue(field: "hour", value: hour)
+        }
+        guard (0...59).contains(minute) else {
+            throw ParseError.invalidValue(field: "minute", value: minute)
+        }
+        // RFC 3339 allows leap second (60)
+        guard (0...60).contains(second) else {
+            throw ParseError.invalidValue(field: "second", value: second)
+        }
+    }
+
+    /// Validates nanoseconds are in range.
+    @inline(__always)
+    static func validateNanosecond(_ nanosecond: Int) throws {
+        guard (0...999_999_999).contains(nanosecond) else {
+            throw ParseError.invalidValue(field: "nanosecond", value: nanosecond)
+        }
+    }
+
+    /// Validates a UTC offset in seconds.
+    @inline(__always)
+    static func validateOffset(_ offsetSeconds: Int) throws {
+        guard (-86_400...86_400).contains(offsetSeconds) else {
+            throw ParseError.invalidValue(field: "offset", value: offsetSeconds)
+        }
+    }
+
+    // MARK: - Full Component Validation
+
+    /// Validates all fields of an RFC 3339 date-time.
+    static func validateDateTime(_ c: DateTimeComponents) throws {
+        try validateDate(year: c.year, month: c.month, day: c.day)
+        try validateTime(hour: c.hour, minute: c.minute, second: c.second)
+        try validateNanosecond(c.nanosecond)
+        try validateOffset(c.offsetSeconds)
+    }
+
+    /// Validates all fields of an RFC 3339 full-date.
+    static func validateDateComponents(_ c: DateComponents) throws {
+        try validateDate(year: c.year, month: c.month, day: c.day)
+    }
+
+    /// Validates all fields of an RFC 3339 full-time.
+    static func validateTimeComponents(_ c: TimeComponents) throws {
+        try validateTime(hour: c.hour, minute: c.minute, second: c.second)
+        try validateNanosecond(c.nanosecond)
+        try validateOffset(c.offsetSeconds)
+    }
+
+    // MARK: - Calendar Helpers
+
+    @inline(__always)
+    static func isLeapYear(_ y: Int) -> Bool {
+        (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+    }
+
+    @inline(__always)
+    static func daysInMonth(year: Int, month: Int) -> Int {
+        switch month {
+        case 1: return 31
+        case 2: return isLeapYear(year) ? 29 : 28
+        case 3: return 31
+        case 4: return 30
+        case 5: return 31
+        case 6: return 30
+        case 7: return 31
+        case 8: return 31
+        case 9: return 30
+        case 10: return 31
+        case 11: return 30
+        case 12: return 31
+        default: return 0
+        }
+    }
+}
