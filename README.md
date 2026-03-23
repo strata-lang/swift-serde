@@ -1,15 +1,16 @@
 # Strata
 
-A Swift package for robust decoding and encoding with helpful wrappers.
+A Swift package for robust decoding and encoding with helpful wrappers, and high-performance RFC 3339 date and time types.
 
 [![Documentation](https://img.shields.io/badge/docs-github.io-blue)](https://strata-lang.github.io/strata-swift/documentation/strata/)
 
 ## Overview
 
-Strata provides a collection of property wrappers and utilities to make Codable types more robust and flexible. It helps you handle common scenarios like:
+Strata provides a collection of property wrappers, utilities, and value types to make working with `Codable` more robust and flexible. It helps you handle common scenarios like:
 
+- **Parsing and formatting RFC 3339 dates and times** with nanosecond precision and full timezone offset support
 - **Encoding numeric values as strings** for compatibility with systems that don't support large integers
-- **Safely handling integers** that exceed JavaScript's safe integer range  
+- **Safely handling integers** that exceed JavaScript's safe integer range
 - **Validating and transforming values** during decoding
 - **Providing custom decoding behaviors** for edge cases
 
@@ -35,6 +36,31 @@ Then add it to your target:
 ```
 
 ## Quick Start
+
+### Date & Time
+
+Strata provides RFC 3339 date and time types that are `Sendable`, `Codable`, `Hashable`, and `Comparable`. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
+
+```swift
+import Strata
+
+// Parse an RFC 3339 date-time
+let dt = try DateTime("2024-01-15T14:30:00+05:30")
+dt.year           // 2024
+dt.offsetSeconds  // 19800
+dt.foundationDate // Foundation Date at 2024-01-15T09:00:00Z
+
+// Date-only and time-only
+let date = try GregorianDate("2024-01-15")
+let time = try Time("14:30:00.123Z")
+
+// Use directly in Codable structs
+struct Event: Codable {
+    let name: String
+    let created: DateTime
+    let date: GregorianDate
+}
+```
 
 ### Using StringCodable
 
@@ -89,6 +115,14 @@ struct Transaction: Codable {
 
 ## Features
 
+### Date & Time
+
+- **`DateTime`** - RFC 3339 date-time with timezone offset and nanosecond precision
+- **`GregorianDate`** - RFC 3339 date (`YYYY-MM-DD`) with no time or timezone
+- **`Time`** - RFC 3339 time (`HH:MM:SS[.frac]Z`) with timezone offset
+- **`Timestamp`** - Unix epoch seconds + nanoseconds (protobuf-compatible)
+- **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.always(digits:)`)
+
 ### Wrapper Types
 
 - **`CodableWrapper`** - Protocol for types that wrap other codable values
@@ -107,6 +141,34 @@ struct Transaction: Codable {
 ### Error Handling
 
 - Enhanced `DecodingError` types for better error messages
+
+## Performance
+
+Strata's date-time parser operates directly on UTF-8 bytes with no heap allocation, `Calendar`, or ICU dependency. Benchmarks compare against Foundation's `DateFormatter` and `ISO8601FormatStyle` parsing 8 representative RFC 3339 strings (with and without fractional seconds and timezone offsets).
+
+### Parsing
+
+| Method | Time/iter | Speedup |
+|--------|-----------|---------|
+| **DateTime (Strata)** | **167 ns** | — |
+| ISO8601FormatStyle (try both) | 4.53 µs | 27x slower |
+| DateFormatter (try both) | 315.51 µs | 1,890x slower |
+
+### Formatting
+
+| Method | Time/iter | Speedup |
+|--------|-----------|---------|
+| **DateTime.description (Strata)** | **510 ns** | — |
+| Date.formatted(iso8601) | 1.40 µs | 2.7x slower |
+| DateFormatter.string(from:) | 8.51 µs | 16.7x slower |
+
+> Measured on Apple M3 Pro (36 GB RAM), macOS 26.2, Swift 6.2.3, release build (`swift run -c release Benchmarks`). Median of 5 samples, 100,000 iterations each.
+
+To run the benchmarks yourself:
+
+```sh
+swift run -c release Benchmarks
+```
 
 ## Documentation
 
