@@ -13,7 +13,7 @@ import Foundation
 /// print(dt)         // "2024-01-15T14:30:00+05:30"
 /// ```
 public struct DateTime: Sendable {
-    public let components: DateTimeComponents
+    public let components: Components
 
     public var year: Int { components.year }
     public var month: Int { components.month }
@@ -24,23 +24,23 @@ public struct DateTime: Sendable {
     public var nanosecond: Int { components.nanosecond }
     public var offsetSeconds: Int { components.offsetSeconds }
 
-    /// Creates an `DateTime` by parsing an RFC 3339 date-time string.
+    /// Creates a `DateTime` by parsing an RFC 3339 date-time string.
     public init(_ string: String) throws {
         self.components = try RFC3339Parser.parseDateTime(string)
     }
 
-    /// Creates an `DateTime` from a Foundation `Date` (represented in UTC).
+    /// Creates a `DateTime` from a Foundation `Date` (represented in UTC).
     public init(_ date: Foundation.Date) {
         self.components = RFC3339Parser.dateToComponents(date)
     }
 
-    /// Creates an `DateTime` from individual components.
+    /// Creates a `DateTime` from individual components.
     public init(
         year: Int, month: Int, day: Int,
         hour: Int, minute: Int, second: Int,
         nanosecond: Int = 0, offsetSeconds: Int = 0
     ) throws {
-        let c = DateTimeComponents(
+        let c = Components(
             year: year, month: month, day: day,
             hour: hour, minute: minute, second: second,
             nanosecond: nanosecond, offsetSeconds: offsetSeconds
@@ -49,8 +49,8 @@ public struct DateTime: Sendable {
         self.components = c
     }
 
-    /// Creates an `DateTime` from pre-validated components.
-    internal init(validated components: DateTimeComponents) {
+    /// Creates a `DateTime` from pre-validated components.
+    internal init(validated components: Components) {
         self.components = components
     }
 
@@ -64,19 +64,35 @@ public struct DateTime: Sendable {
         components.foundationDate
     }
 
-    /// The date portion as an `Date`.
-    public var date: Date {
-        Date(validated: DateComponents(
+    /// The date portion as a `GregorianDate`.
+    public var date: GregorianDate {
+        GregorianDate(validated: GregorianDate.Components(
             year: year, month: month, day: day
         ))
     }
 
-    /// The time portion as an `Time`.
+    /// The time portion as a `Time`.
     public var time: Time {
-        Time(validated: TimeComponents(
+        Time(validated: Time.Components(
             hour: hour, minute: minute, second: second,
             nanosecond: nanosecond, offsetSeconds: offsetSeconds
         ))
+    }
+
+    /// Returns `true` if both values represent the same instant in time,
+    /// regardless of their UTC offsets.
+    ///
+    /// Unlike `==`, which requires all components (including offset) to match,
+    /// this method compares only the UTC-normalized timestamps.
+    ///
+    /// ```swift
+    /// let india = try DateTime("2024-01-15T14:30:00+05:30")
+    /// let utc   = try DateTime("2024-01-15T09:00:00Z")
+    /// india == utc                // false (different components)
+    /// india.isSameInstant(as: utc) // true  (same point in time)
+    /// ```
+    public func isSameInstant(as other: DateTime) -> Bool {
+        timestamp == other.timestamp
     }
 }
 
@@ -106,12 +122,13 @@ extension DateTime: CustomStringConvertible {
 
 extension DateTime: Codable {
     public init(from decoder: Decoder) throws {
-        let string = try decoder.singleValueContainer().decode(String.self)
+        let container = try decoder.singleValueContainer()
+        let string = try container.decode(String.self)
         do {
             self.components = try RFC3339Parser.parseDateTime(string)
         } catch {
             throw DecodingError.dataCorruptedError(
-                in: try decoder.singleValueContainer(),
+                in: container,
                 debugDescription: "Invalid RFC 3339 date-time: \(string)"
             )
         }

@@ -87,13 +87,20 @@ private func writeOffset(_ buf: UnsafeMutablePointer<UInt8>, _ pos: Int, _ secon
     return 6
 }
 
+/// Creates a `String` from a byte buffer. The buffer contains only ASCII digits,
+/// separators, and the letters T/Z which are always valid UTF-8.
+@inline(__always)
+private func stringFromBuffer(_ buf: UnsafeMutablePointer<UInt8>, count: Int) -> String {
+    String(decoding: UnsafeBufferPointer(start: buf, count: count), as: UTF8.self)
+}
+
 extension RFC3339Parser {
 
     // MARK: - Formatting
 
-    /// Formats an `DateTimeComponents` value to an RFC 3339 date-time string.
+    /// Formats a `DateTime.Components` value to an RFC 3339 date-time string.
     static func formatDateTime(
-        _ c: DateTimeComponents,
+        _ c: DateTime.Components,
         fractional: FractionalSecondsPolicy = .ifNeeded
     ) -> String {
         let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: maxDateTimeLen)
@@ -115,14 +122,11 @@ extension RFC3339Parser {
         pos += writeFractional(buf, pos, c.nanosecond, fractional)
         pos += writeOffset(buf, pos, c.offsetSeconds)
 
-        return String(
-            bytes: UnsafeBufferPointer(start: buf, count: pos),
-            encoding: .utf8
-        )!
+        return stringFromBuffer(buf, count: pos)
     }
 
-    /// Formats an `DateComponents` value to `YYYY-MM-DD`.
-    static func formatDate(_ c: DateComponents) -> String {
+    /// Formats a `GregorianDate.Components` value to `YYYY-MM-DD`.
+    static func formatDate(_ c: GregorianDate.Components) -> String {
         let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: 10)
         defer { buf.deallocate() }
 
@@ -132,15 +136,12 @@ extension RFC3339Parser {
         buf[7] = 0x2D
         write2(buf, 8, c.day)
 
-        return String(
-            bytes: UnsafeBufferPointer(start: buf, count: 10),
-            encoding: .utf8
-        )!
+        return stringFromBuffer(buf, count: 10)
     }
 
-    /// Formats an `TimeComponents` value to `HH:MM:SS[.frac](Z|±HH:MM)`.
+    /// Formats a `Time.Components` value to `HH:MM:SS[.frac](Z|±HH:MM)`.
     static func formatTime(
-        _ c: TimeComponents,
+        _ c: Time.Components,
         fractional: FractionalSecondsPolicy = .ifNeeded
     ) -> String {
         let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: maxDateTimeLen)
@@ -156,10 +157,7 @@ extension RFC3339Parser {
         pos += writeFractional(buf, pos, c.nanosecond, fractional)
         pos += writeOffset(buf, pos, c.offsetSeconds)
 
-        return String(
-            bytes: UnsafeBufferPointer(start: buf, count: pos),
-            encoding: .utf8
-        )!
+        return stringFromBuffer(buf, count: pos)
     }
 
     /// Formats a Foundation `Date` as an RFC 3339 date-time string in UTC.
@@ -173,8 +171,8 @@ extension RFC3339Parser {
 
     // MARK: - Date -> Components (arithmetic, no Calendar)
 
-    /// Converts a Foundation Date to DateTimeComponents in UTC.
-    static func dateToComponents(_ date: Foundation.Date) -> DateTimeComponents {
+    /// Converts a Foundation `Date` to `DateTime.Components` in UTC.
+    static func dateToComponents(_ date: Foundation.Date) -> DateTime.Components {
         let ts = Timestamp(date)
         let totalSec = Int(ts.seconds)
 
@@ -193,7 +191,7 @@ extension RFC3339Parser {
         let m = mp + (mp < 10 ? 3 : -9)
         let year = y + (m <= 2 ? 1 : 0)
 
-        return DateTimeComponents(
+        return DateTime.Components(
             year: year, month: m, day: d,
             hour: remainder / 3600,
             minute: (remainder % 3600) / 60,

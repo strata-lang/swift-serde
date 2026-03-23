@@ -201,7 +201,7 @@ func expectEnd(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int) throws {
 }
 
 /// Fast, thread-safe RFC 3339 parser operating directly on UTF-8 bytes.
-/// This is an internal implementation detail — use `DateTime`, `Date`,
+/// This is an internal implementation detail — use `DateTime`, `GregorianDate`,
 /// or `Time` as the primary public API.
 internal enum RFC3339Parser {
 
@@ -213,7 +213,7 @@ internal enum RFC3339Parser {
     ///
     /// The `T` separator is required. Both `T` and `t` are accepted per RFC 3339.
     /// Fractional seconds support 0-9+ digits (truncated to nanosecond precision).
-    static func parseDateTime(_ string: String) throws -> DateTimeComponents {
+    static func parseDateTime(_ string: String) throws -> DateTime.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let d = try _parseDate(buf, &i)
@@ -233,7 +233,7 @@ internal enum RFC3339Parser {
             try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
             try RFC3339Validator.validateTime(hour: t.hour, minute: t.minute, second: t.second)
 
-            return DateTimeComponents(
+            return DateTime.Components(
                 year: d.year, month: d.month, day: d.day,
                 hour: t.hour, minute: t.minute, second: t.second,
                 nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount),
@@ -251,27 +251,27 @@ internal enum RFC3339Parser {
     // MARK: - Date-Only
 
     /// Parses an RFC 3339 full-date: `YYYY-MM-DD`.
-    static func parseDateOnly(_ string: String) throws -> DateComponents {
+    static func parseDateOnly(_ string: String) throws -> GregorianDate.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let d = try _parseDate(buf, &i)
             try expectEnd(buf, i)
             try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
-            return DateComponents(year: d.year, month: d.month, day: d.day)
+            return GregorianDate.Components(year: d.year, month: d.month, day: d.day)
         }
     }
 
     // MARK: - Time-Only
 
     /// Parses an RFC 3339 full-time: `HH:MM:SS[.frac](Z|±HH:MM)`.
-    static func parseTimeOnly(_ string: String) throws -> TimeComponents {
+    static func parseTimeOnly(_ string: String) throws -> Time.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let t = try _parseTime(buf, &i)
             let offset = try _parseOffset(buf, &i)
             try expectEnd(buf, i)
             try RFC3339Validator.validateTime(hour: t.hour, minute: t.minute, second: t.second)
-            return TimeComponents(
+            return Time.Components(
                 hour: t.hour, minute: t.minute, second: t.second,
                 nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount),
                 offsetSeconds: offset

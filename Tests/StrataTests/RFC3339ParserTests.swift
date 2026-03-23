@@ -1,8 +1,5 @@
 import XCTest
-import Strata
-
-// Disambiguate Strata.Date from Foundation.Date in tests
-typealias StrataDate = Strata.Date
+@testable import Strata
 
 // MARK: - DateTime Tests
 
@@ -129,6 +126,99 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(try DateTime("2016-12-31T23:59:60Z").second, 60)
     }
 
+    func testLeapSecondTimestamp() throws {
+        // Leap second maps to second 0 of the next minute
+        let dt = try DateTime("2016-12-31T23:59:60Z")
+        let normal = try DateTime("2017-01-01T00:00:00Z")
+        XCTAssertEqual(dt.timestamp.seconds, normal.timestamp.seconds)
+    }
+
+    // MARK: - Component Init
+
+    func testComponentInit() throws {
+        let dt = try DateTime(
+            year: 2024, month: 6, day: 15,
+            hour: 14, minute: 30, second: 0
+        )
+        XCTAssertEqual(dt.year, 2024)
+        XCTAssertEqual(dt.month, 6)
+        XCTAssertEqual(dt.day, 15)
+        XCTAssertEqual(dt.hour, 14)
+        XCTAssertEqual(dt.minute, 30)
+        XCTAssertEqual(dt.second, 0)
+        XCTAssertEqual(dt.nanosecond, 0)
+        XCTAssertEqual(dt.offsetSeconds, 0)
+    }
+
+    func testComponentInitWithNanosAndOffset() throws {
+        let dt = try DateTime(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 500_000_000, offsetSeconds: 19800
+        )
+        XCTAssertEqual(dt.nanosecond, 500_000_000)
+        XCTAssertEqual(dt.offsetSeconds, 19800)
+    }
+
+    func testComponentInitInvalidMonth() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 13, day: 1,
+            hour: 0, minute: 0, second: 0
+        ))
+    }
+
+    func testComponentInitInvalidDay() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 2, day: 30,
+            hour: 0, minute: 0, second: 0
+        ))
+    }
+
+    func testComponentInitInvalidHour() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 24, minute: 0, second: 0
+        ))
+    }
+
+    func testComponentInitInvalidMinute() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 60, second: 0
+        ))
+    }
+
+    func testComponentInitInvalidSecond() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 0, second: 61
+        ))
+    }
+
+    func testComponentInitInvalidNanosecond() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0,
+            nanosecond: -1
+        ))
+    }
+
+    func testComponentInitNanosecondTooLarge() {
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0,
+            nanosecond: 1_000_000_000
+        ))
+    }
+
+    func testComponentInitLeapSecondAllowed() throws {
+        let dt = try DateTime(
+            year: 2016, month: 12, day: 31,
+            hour: 23, minute: 59, second: 60
+        )
+        XCTAssertEqual(dt.second, 60)
+    }
+
     // MARK: - Foundation Date Conversion
 
     func testFoundationDate() throws {
@@ -178,6 +268,13 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(dt.hour, 0)
     }
 
+    func testInitFromFoundationDatePreEpoch() {
+        let dt = DateTime(Foundation.Date(timeIntervalSince1970: -86400))
+        XCTAssertEqual(dt.year, 1969)
+        XCTAssertEqual(dt.month, 12)
+        XCTAssertEqual(dt.day, 31)
+    }
+
     // MARK: - Date/Time Decomposition
 
     func testDatePortion() throws {
@@ -197,6 +294,11 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(time.nanosecond, 123_000_000)
     }
 
+    func testTimePortionPreservesOffset() throws {
+        let dt = try DateTime("2024-06-15T14:30:00+05:30")
+        XCTAssertEqual(dt.time.offsetSeconds, 19800)
+    }
+
     // MARK: - CustomStringConvertible
 
     func testDescription() throws {
@@ -212,6 +314,11 @@ final class DateTimeTests: XCTestCase {
     func testDescriptionWithOffset() throws {
         let dt = try DateTime("2024-06-15T14:30:00+05:30")
         XCTAssertEqual(dt.description, "2024-06-15T14:30:00+05:30")
+    }
+
+    func testDescriptionWithNegativeOffset() throws {
+        let dt = try DateTime("2024-06-15T14:30:00-08:00")
+        XCTAssertEqual(dt.description, "2024-06-15T14:30:00-08:00")
     }
 
     func testDescriptionTrimsTrailingZeros() throws {
@@ -247,9 +354,39 @@ final class DateTimeTests: XCTestCase {
         // Same instant: 14:30 +05:30 == 09:00 UTC
         let india = try DateTime("2024-01-15T14:30:00+05:30")
         let utc = try DateTime("2024-01-15T09:00:00Z")
-        // They represent the same instant so neither is less
-        XCTAssertFalse(india < utc)
-        XCTAssertFalse(utc < india)
+        // Same instant, but different offsets → not equal, deterministic order by offset
+        XCTAssertNotEqual(india, utc)
+        // Offset 0 < 19800, so utc sorts before india
+        XCTAssertTrue(utc < india)
+    }
+
+    func testComparableAcrossOffsetsIsSameInstant() throws {
+        let india = try DateTime("2024-01-15T14:30:00+05:30")
+        let utc = try DateTime("2024-01-15T09:00:00Z")
+        XCTAssertTrue(india.isSameInstant(as: utc))
+    }
+
+    func testIsSameInstantDifferentTimes() throws {
+        let a = try DateTime("2024-01-15T08:00:00Z")
+        let b = try DateTime("2024-01-15T09:00:00Z")
+        XCTAssertFalse(a.isSameInstant(as: b))
+    }
+
+    func testIsSameInstantIdentical() throws {
+        let a = try DateTime("2024-01-15T08:30:00Z")
+        let b = try DateTime("2024-01-15T08:30:00Z")
+        XCTAssertTrue(a.isSameInstant(as: b))
+        XCTAssertEqual(a, b) // same components too
+    }
+
+    func testComparableContractConsistency() throws {
+        // Verify: a == b iff !(a < b) && !(b < a)
+        let a = try DateTime("2024-01-15T14:30:00+05:30")
+        let b = try DateTime("2024-01-15T09:00:00Z")
+        // Different offsets → not equal
+        XCTAssertNotEqual(a, b)
+        // Comparable must also distinguish them
+        XCTAssertTrue(a < b || b < a)
     }
 
     // MARK: - Hashable
@@ -299,6 +436,14 @@ final class DateTimeTests: XCTestCase {
         XCTAssertThrowsError(
             try JSONDecoder().decode(DateTime.self, from: json.data(using: .utf8)!)
         )
+    }
+
+    func testCodableWithOffset() throws {
+        let original = try DateTime("2024-06-15T14:30:00+05:30")
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(DateTime.self, from: data)
+        XCTAssertEqual(decoded.offsetSeconds, 19800)
+        XCTAssertEqual(original, decoded)
     }
 
     // MARK: - String Round-Trip
@@ -351,6 +496,26 @@ final class DateTimeTests: XCTestCase {
         XCTAssertThrowsError(try DateTime("2024-01-15T08:30:00.Z"))
     }
 
+    func testInvalidMonthInDateTime() {
+        XCTAssertThrowsError(try DateTime("2024-13-15T08:30:00Z"))
+    }
+
+    func testInvalidDayInDateTime() {
+        XCTAssertThrowsError(try DateTime("2024-02-30T08:30:00Z"))
+    }
+
+    func testInvalidHourInDateTime() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T25:30:00Z"))
+    }
+
+    func testInvalidMinuteInDateTime() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T08:60:00Z"))
+    }
+
+    func testInvalidSecondInDateTime() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T08:30:61Z"))
+    }
+
     // MARK: - Real-World API Timestamps
 
     func testGitHubAPI() throws {
@@ -378,76 +543,138 @@ final class DateTimeTests: XCTestCase {
     func testNewfoundlandOffset() throws {
         XCTAssertEqual(try DateTime("2024-01-15T08:00:00-03:30").offsetSeconds, -(3 * 3600 + 30 * 60))
     }
+
+    // MARK: - Timestamp Access
+
+    func testTimestampFromDateTime() throws {
+        let dt = try DateTime("2024-01-15T00:00:00Z")
+        XCTAssertEqual(dt.timestamp.seconds, 1705276800)
+        XCTAssertEqual(dt.timestamp.nanoseconds, 0)
+    }
+
+    func testTimestampWithNanos() throws {
+        let dt = try DateTime("2024-01-15T00:00:00.5Z")
+        XCTAssertEqual(dt.timestamp.nanoseconds, 500_000_000)
+    }
+
+    func testTimestampWithOffset() throws {
+        let utc = try DateTime("2024-01-15T09:00:00Z")
+        let india = try DateTime("2024-01-15T14:30:00+05:30")
+        XCTAssertEqual(utc.timestamp, india.timestamp)
+    }
 }
 
-// MARK: - Date Tests
+// MARK: - GregorianDate Tests
 
-final class DateTests: XCTestCase {
+final class GregorianDateTests: XCTestCase {
 
     func testParsing() throws {
-        let d = try StrataDate("2024-01-15")
+        let d = try GregorianDate("2024-01-15")
         XCTAssertEqual(d.year, 2024)
         XCTAssertEqual(d.month, 1)
         XCTAssertEqual(d.day, 15)
     }
 
     func testComponentInit() throws {
-        let d = try StrataDate(year: 2024, month: 6, day: 15)
+        let d = try GregorianDate(year: 2024, month: 6, day: 15)
         XCTAssertEqual(d.year, 2024)
         XCTAssertEqual(d.month, 6)
         XCTAssertEqual(d.day, 15)
     }
 
+    func testComponentInitInvalidMonth() {
+        XCTAssertThrowsError(try GregorianDate(year: 2024, month: 13, day: 1))
+    }
+
+    func testComponentInitMonthZero() {
+        XCTAssertThrowsError(try GregorianDate(year: 2024, month: 0, day: 1))
+    }
+
+    func testComponentInitInvalidDay() {
+        XCTAssertThrowsError(try GregorianDate(year: 2024, month: 1, day: 32))
+    }
+
+    func testComponentInitDayZero() {
+        XCTAssertThrowsError(try GregorianDate(year: 2024, month: 1, day: 0))
+    }
+
+    func testComponentInitFeb29NonLeap() {
+        XCTAssertThrowsError(try GregorianDate(year: 2023, month: 2, day: 29))
+    }
+
+    func testComponentInitFeb29Leap() throws {
+        let d = try GregorianDate(year: 2024, month: 2, day: 29)
+        XCTAssertEqual(d.day, 29)
+    }
+
     func testDescription() throws {
-        XCTAssertEqual(try StrataDate("2024-01-15").description, "2024-01-15")
+        XCTAssertEqual(try GregorianDate("2024-01-15").description, "2024-01-15")
     }
 
     func testDescriptionPadded() throws {
-        let d = try StrataDate(year: 5, month: 3, day: 9)
+        let d = try GregorianDate(year: 5, month: 3, day: 9)
         XCTAssertEqual(d.description, "0005-03-09")
     }
 
     func testFoundationDate() throws {
-        let d = try StrataDate("2024-01-15")
+        let d = try GregorianDate("2024-01-15")
         XCTAssertEqual(d.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 1)
     }
 
     // MARK: - Comparable
 
     func testSortable() throws {
-        let c = try StrataDate("2024-12-31")
-        let a = try StrataDate("2024-01-01")
-        let b = try StrataDate("2024-06-15")
+        let c = try GregorianDate("2024-12-31")
+        let a = try GregorianDate("2024-01-01")
+        let b = try GregorianDate("2024-06-15")
         XCTAssertEqual([c, a, b].sorted(), [a, b, c])
     }
 
     func testLessThan() throws {
-        let a = try StrataDate("2024-01-15")
-        let b = try StrataDate("2024-01-16")
+        let a = try GregorianDate("2024-01-15")
+        let b = try GregorianDate("2024-01-16")
+        XCTAssertTrue(a < b)
+    }
+
+    func testLessThanByMonth() throws {
+        let a = try GregorianDate("2024-01-31")
+        let b = try GregorianDate("2024-02-01")
+        XCTAssertTrue(a < b)
+    }
+
+    func testLessThanByYear() throws {
+        let a = try GregorianDate("2023-12-31")
+        let b = try GregorianDate("2024-01-01")
         XCTAssertTrue(a < b)
     }
 
     // MARK: - Hashable
 
     func testHashable() throws {
-        let a = try StrataDate("2024-01-15")
-        let b = try StrataDate("2024-01-15")
+        let a = try GregorianDate("2024-01-15")
+        let b = try GregorianDate("2024-01-15")
         XCTAssertEqual(Set([a, b]).count, 1)
+    }
+
+    func testHashableDifferentValues() throws {
+        let a = try GregorianDate("2024-01-15")
+        let b = try GregorianDate("2024-01-16")
+        XCTAssertEqual(Set([a, b]).count, 2)
     }
 
     // MARK: - Codable
 
     func testCodableRoundTrip() throws {
-        let original = try StrataDate("2024-01-15")
+        let original = try GregorianDate("2024-01-15")
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(StrataDate.self, from: data)
+        let decoded = try JSONDecoder().decode(GregorianDate.self, from: data)
         XCTAssertEqual(original, decoded)
     }
 
     func testCodableInStruct() throws {
         struct Birthday: Codable, Equatable {
             let name: String
-            let date: StrataDate
+            let date: GregorianDate
         }
         let json = #"{"name":"Alice","date":"2024-06-15"}"#
         let b = try JSONDecoder().decode(Birthday.self, from: json.data(using: .utf8)!)
@@ -457,7 +684,14 @@ final class DateTests: XCTestCase {
     func testDecodingInvalid() {
         let json = #""not-a-date""#
         XCTAssertThrowsError(
-            try JSONDecoder().decode(StrataDate.self, from: json.data(using: .utf8)!)
+            try JSONDecoder().decode(GregorianDate.self, from: json.data(using: .utf8)!)
+        )
+    }
+
+    func testDecodingInvalidDate() {
+        let json = #""2024-02-30""#
+        XCTAssertThrowsError(
+            try JSONDecoder().decode(GregorianDate.self, from: json.data(using: .utf8)!)
         )
     }
 
@@ -465,8 +699,8 @@ final class DateTests: XCTestCase {
 
     func testStringRoundTrip() throws {
         for input in ["2024-01-15", "2000-02-29", "1999-12-31", "0001-01-01"] {
-            let d = try StrataDate(input)
-            let reparsed = try StrataDate(d.description)
+            let d = try GregorianDate(input)
+            let reparsed = try GregorianDate(d.description)
             XCTAssertEqual(d, reparsed, "Round-trip failed for: \(input)")
         }
     }
@@ -474,67 +708,163 @@ final class DateTests: XCTestCase {
     // MARK: - Leap Year Validation
 
     func testLeapDay() throws {
-        XCTAssertEqual(try StrataDate("2024-02-29").day, 29)
+        XCTAssertEqual(try GregorianDate("2024-02-29").day, 29)
     }
 
     func testNonLeapYear() {
-        XCTAssertThrowsError(try StrataDate("2023-02-29"))
+        XCTAssertThrowsError(try GregorianDate("2023-02-29"))
     }
 
     func testCenturyNonLeap() {
-        XCTAssertThrowsError(try StrataDate("1900-02-29"))
+        XCTAssertThrowsError(try GregorianDate("1900-02-29"))
     }
 
     func test400YearLeap() throws {
-        XCTAssertEqual(try StrataDate("2000-02-29").day, 29)
+        XCTAssertEqual(try GregorianDate("2000-02-29").day, 29)
+    }
+
+    func testFeb28NonLeap() throws {
+        XCTAssertEqual(try GregorianDate("2023-02-28").day, 28)
     }
 
     // MARK: - Calendar Boundaries
 
+    func testJanuary31() throws {
+        XCTAssertEqual(try GregorianDate("2024-01-31").day, 31)
+    }
+
+    func testFebruary28() throws {
+        XCTAssertEqual(try GregorianDate("2023-02-28").day, 28)
+    }
+
+    func testMarch31() throws {
+        XCTAssertEqual(try GregorianDate("2024-03-31").day, 31)
+    }
+
     func testApril30() throws {
-        XCTAssertEqual(try StrataDate("2024-04-30").day, 30)
+        XCTAssertEqual(try GregorianDate("2024-04-30").day, 30)
     }
 
     func testApril31() {
-        XCTAssertThrowsError(try StrataDate("2024-04-31"))
+        XCTAssertThrowsError(try GregorianDate("2024-04-31"))
+    }
+
+    func testMay31() throws {
+        XCTAssertEqual(try GregorianDate("2024-05-31").day, 31)
     }
 
     func testJune30() throws {
-        XCTAssertEqual(try StrataDate("2024-06-30").day, 30)
+        XCTAssertEqual(try GregorianDate("2024-06-30").day, 30)
     }
 
     func testJune31() {
-        XCTAssertThrowsError(try StrataDate("2024-06-31"))
+        XCTAssertThrowsError(try GregorianDate("2024-06-31"))
+    }
+
+    func testJuly31() throws {
+        XCTAssertEqual(try GregorianDate("2024-07-31").day, 31)
+    }
+
+    func testAugust31() throws {
+        XCTAssertEqual(try GregorianDate("2024-08-31").day, 31)
+    }
+
+    func testSeptember30() throws {
+        XCTAssertEqual(try GregorianDate("2024-09-30").day, 30)
+    }
+
+    func testSeptember31() {
+        XCTAssertThrowsError(try GregorianDate("2024-09-31"))
+    }
+
+    func testOctober31() throws {
+        XCTAssertEqual(try GregorianDate("2024-10-31").day, 31)
+    }
+
+    func testNovember30() throws {
+        XCTAssertEqual(try GregorianDate("2024-11-30").day, 30)
+    }
+
+    func testNovember31() {
+        XCTAssertThrowsError(try GregorianDate("2024-11-31"))
+    }
+
+    func testDecember31() throws {
+        XCTAssertEqual(try GregorianDate("2024-12-31").day, 31)
     }
 
     // MARK: - Invalid Inputs
 
     func testTooShort() {
-        XCTAssertThrowsError(try StrataDate("2024-01"))
+        XCTAssertThrowsError(try GregorianDate("2024-01"))
     }
 
     func testInvalidMonth() {
-        XCTAssertThrowsError(try StrataDate("2024-13-01"))
+        XCTAssertThrowsError(try GregorianDate("2024-13-01"))
     }
 
     func testInvalidDay() {
-        XCTAssertThrowsError(try StrataDate("2024-01-32"))
+        XCTAssertThrowsError(try GregorianDate("2024-01-32"))
     }
 
     func testMonth00() {
-        XCTAssertThrowsError(try StrataDate("2024-00-15"))
+        XCTAssertThrowsError(try GregorianDate("2024-00-15"))
     }
 
     func testDay00() {
-        XCTAssertThrowsError(try StrataDate("2024-01-00"))
+        XCTAssertThrowsError(try GregorianDate("2024-01-00"))
     }
 
     func testTrailingGarbage() {
-        XCTAssertThrowsError(try StrataDate("2024-01-15X"))
+        XCTAssertThrowsError(try GregorianDate("2024-01-15X"))
     }
 
     func testLettersInDate() {
-        XCTAssertThrowsError(try StrataDate("20ab-01-15"))
+        XCTAssertThrowsError(try GregorianDate("20ab-01-15"))
+    }
+
+    func testEmptyString() {
+        XCTAssertThrowsError(try GregorianDate(""))
+    }
+
+    // MARK: - Year Boundaries
+
+    func testYear0001() throws {
+        let d = try GregorianDate("0001-01-01")
+        XCTAssertEqual(d.year, 1)
+    }
+
+    func testYear9999() throws {
+        let d = try GregorianDate("9999-12-31")
+        XCTAssertEqual(d.year, 9999)
+        XCTAssertEqual(d.description, "9999-12-31")
+    }
+
+    func testYear0000() throws {
+        let d = try GregorianDate("0000-01-01")
+        XCTAssertEqual(d.year, 0)
+    }
+
+    func testComponentInitNegativeYear() {
+        XCTAssertThrowsError(try GregorianDate(year: -1, month: 1, day: 1))
+    }
+
+    func testComponentInitYear10000() {
+        XCTAssertThrowsError(try GregorianDate(year: 10000, month: 1, day: 1))
+    }
+
+    func testDateTimeComponentInitNegativeYear() {
+        XCTAssertThrowsError(try DateTime(
+            year: -1, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0
+        ))
+    }
+
+    func testDateTimeComponentInitYear10000() {
+        XCTAssertThrowsError(try DateTime(
+            year: 10000, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0
+        ))
     }
 }
 
@@ -555,6 +885,47 @@ final class TimeTests: XCTestCase {
         let t = try Time(hour: 14, minute: 30, second: 0)
         XCTAssertEqual(t.hour, 14)
         XCTAssertEqual(t.minute, 30)
+        XCTAssertEqual(t.second, 0)
+        XCTAssertEqual(t.nanosecond, 0)
+        XCTAssertEqual(t.offsetSeconds, 0)
+    }
+
+    func testComponentInitWithNanosAndOffset() throws {
+        let t = try Time(
+            hour: 14, minute: 30, second: 0,
+            nanosecond: 123_000_000, offsetSeconds: 3600
+        )
+        XCTAssertEqual(t.nanosecond, 123_000_000)
+        XCTAssertEqual(t.offsetSeconds, 3600)
+    }
+
+    func testComponentInitInvalidHour() {
+        XCTAssertThrowsError(try Time(hour: 25, minute: 0, second: 0))
+    }
+
+    func testComponentInitNegativeHour() {
+        XCTAssertThrowsError(try Time(hour: -1, minute: 0, second: 0))
+    }
+
+    func testComponentInitInvalidMinute() {
+        XCTAssertThrowsError(try Time(hour: 0, minute: 60, second: 0))
+    }
+
+    func testComponentInitInvalidSecond() {
+        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 61))
+    }
+
+    func testComponentInitLeapSecond() throws {
+        let t = try Time(hour: 23, minute: 59, second: 60)
+        XCTAssertEqual(t.second, 60)
+    }
+
+    func testComponentInitNegativeNanosecond() {
+        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 0, nanosecond: -1))
+    }
+
+    func testComponentInitNanosecondTooLarge() {
+        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 0, nanosecond: 1_000_000_000))
     }
 
     func testWithFractional() throws {
@@ -567,6 +938,11 @@ final class TimeTests: XCTestCase {
         XCTAssertEqual(t.offsetSeconds, 5 * 3600 + 30 * 60)
     }
 
+    func testWithNegativeOffset() throws {
+        let t = try Time("08:00:00-03:30")
+        XCTAssertEqual(t.offsetSeconds, -(3 * 3600 + 30 * 60))
+    }
+
     func testMidnight() throws {
         let t = try Time("00:00:00Z")
         XCTAssertEqual(t.hour, 0)
@@ -576,6 +952,13 @@ final class TimeTests: XCTestCase {
 
     func testLeapSecond() throws {
         XCTAssertEqual(try Time("23:59:60Z").second, 60)
+    }
+
+    func testEndOfDay() throws {
+        let t = try Time("23:59:59Z")
+        XCTAssertEqual(t.hour, 23)
+        XCTAssertEqual(t.minute, 59)
+        XCTAssertEqual(t.second, 59)
     }
 
     // MARK: - CustomStringConvertible
@@ -590,6 +973,10 @@ final class TimeTests: XCTestCase {
 
     func testDescriptionWithOffset() throws {
         XCTAssertEqual(try Time("23:59:59+05:30").description, "23:59:59+05:30")
+    }
+
+    func testDescriptionWithNegativeOffset() throws {
+        XCTAssertEqual(try Time("08:00:00-03:30").description, "08:00:00-03:30")
     }
 
     // MARK: - Comparable
@@ -608,12 +995,40 @@ final class TimeTests: XCTestCase {
         XCTAssertTrue(india < utc)
     }
 
+    func testComparableSameInstantDifferentOffset() throws {
+        // 05:30:00+05:30 and 00:00:00Z are the same instant
+        let a = try Time("05:30:00+05:30")
+        let b = try Time("00:00:00Z")
+        XCTAssertNotEqual(a, b)
+        XCTAssertTrue(a.isSameInstant(as: b))
+        // Tiebreaker: offset 0 < 19800, so b sorts before a
+        XCTAssertTrue(b < a)
+    }
+
+    func testIsSameInstantTime() throws {
+        let a = try Time("08:30:00Z")
+        let b = try Time("08:30:00Z")
+        XCTAssertTrue(a.isSameInstant(as: b))
+    }
+
+    func testIsSameInstantTimeDifferentTimes() throws {
+        let a = try Time("08:30:00Z")
+        let b = try Time("09:30:00Z")
+        XCTAssertFalse(a.isSameInstant(as: b))
+    }
+
     // MARK: - Hashable
 
     func testHashable() throws {
         let a = try Time("08:30:00Z")
         let b = try Time("08:30:00Z")
         XCTAssertEqual(Set([a, b]).count, 1)
+    }
+
+    func testHashableDifferentValues() throws {
+        let a = try Time("08:30:00Z")
+        let b = try Time("08:31:00Z")
+        XCTAssertEqual(Set([a, b]).count, 2)
     }
 
     // MARK: - Codable
@@ -642,6 +1057,14 @@ final class TimeTests: XCTestCase {
         )
     }
 
+    func testCodableWithOffset() throws {
+        let original = try Time("14:30:00+05:30")
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(Time.self, from: data)
+        XCTAssertEqual(decoded.offsetSeconds, 19800)
+        XCTAssertEqual(original, decoded)
+    }
+
     // MARK: - String Round-Trip
 
     func testStringRoundTrip() throws {
@@ -668,5 +1091,360 @@ final class TimeTests: XCTestCase {
 
     func testInvalidSecond() {
         XCTAssertThrowsError(try Time("08:30:61Z"))
+    }
+
+    func testEmptyString() {
+        XCTAssertThrowsError(try Time(""))
+    }
+
+    func testTrailingGarbage() {
+        XCTAssertThrowsError(try Time("08:30:00Zfoo"))
+    }
+}
+
+// MARK: - Timestamp Tests
+
+final class TimestampTests: XCTestCase {
+
+    func testBasicConstruction() {
+        let ts = Timestamp(seconds: 1705276800, nanoseconds: 0)
+        XCTAssertEqual(ts.seconds, 1705276800)
+        XCTAssertEqual(ts.nanoseconds, 0)
+    }
+
+    func testWithNanoseconds() {
+        let ts = Timestamp(seconds: 1705276800, nanoseconds: 123_456_789)
+        XCTAssertEqual(ts.nanoseconds, 123_456_789)
+    }
+
+    func testTimeIntervalSince1970() {
+        let ts = Timestamp(seconds: 1705276800, nanoseconds: 500_000_000)
+        XCTAssertEqual(ts.timeIntervalSince1970, 1705276800.5, accuracy: 0.000001)
+    }
+
+    func testFoundationDateConversion() {
+        let ts = Timestamp(seconds: 1705276800, nanoseconds: 0)
+        XCTAssertEqual(ts.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
+    }
+
+    func testFromFoundationDate() {
+        let date = Foundation.Date(timeIntervalSince1970: 1705276800.5)
+        let ts = Timestamp(date)
+        XCTAssertEqual(ts.seconds, 1705276800)
+        XCTAssertEqual(ts.nanoseconds, 500_000_000)
+    }
+
+    func testFromFoundationDateEpoch() {
+        let ts = Timestamp(Foundation.Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(ts.seconds, 0)
+        XCTAssertEqual(ts.nanoseconds, 0)
+    }
+
+    func testFromFoundationDatePreEpoch() {
+        let date = Foundation.Date(timeIntervalSince1970: -1.5)
+        let ts = Timestamp(date)
+        XCTAssertEqual(ts.seconds, -2)
+        XCTAssertEqual(ts.nanoseconds, 500_000_000)
+    }
+
+    func testNanosecondOverflowClamping() {
+        // When rounding nanos hits exactly 1_000_000_000, it should roll over
+        let date = Foundation.Date(timeIntervalSince1970: 0.9999999999)
+        let ts = Timestamp(date)
+        XCTAssertTrue(ts.nanoseconds < 1_000_000_000)
+    }
+
+    // MARK: - Equatable
+
+    func testEqual() {
+        let a = Timestamp(seconds: 100, nanoseconds: 500)
+        let b = Timestamp(seconds: 100, nanoseconds: 500)
+        XCTAssertEqual(a, b)
+    }
+
+    func testNotEqualSeconds() {
+        let a = Timestamp(seconds: 100, nanoseconds: 0)
+        let b = Timestamp(seconds: 101, nanoseconds: 0)
+        XCTAssertNotEqual(a, b)
+    }
+
+    func testNotEqualNanos() {
+        let a = Timestamp(seconds: 100, nanoseconds: 0)
+        let b = Timestamp(seconds: 100, nanoseconds: 1)
+        XCTAssertNotEqual(a, b)
+    }
+
+    // MARK: - Comparable
+
+    func testLessThanBySeconds() {
+        let a = Timestamp(seconds: 99, nanoseconds: 999_999_999)
+        let b = Timestamp(seconds: 100, nanoseconds: 0)
+        XCTAssertTrue(a < b)
+    }
+
+    func testLessThanByNanos() {
+        let a = Timestamp(seconds: 100, nanoseconds: 0)
+        let b = Timestamp(seconds: 100, nanoseconds: 1)
+        XCTAssertTrue(a < b)
+    }
+
+    func testSortable() {
+        let c = Timestamp(seconds: 300, nanoseconds: 0)
+        let a = Timestamp(seconds: 100, nanoseconds: 0)
+        let b = Timestamp(seconds: 200, nanoseconds: 0)
+        XCTAssertEqual([c, a, b].sorted(), [a, b, c])
+    }
+
+    func testNegativeTimestamp() {
+        let a = Timestamp(seconds: -100, nanoseconds: 0)
+        let b = Timestamp(seconds: 0, nanoseconds: 0)
+        XCTAssertTrue(a < b)
+    }
+
+    // MARK: - Hashable
+
+    func testHashable() {
+        let a = Timestamp(seconds: 100, nanoseconds: 500)
+        let b = Timestamp(seconds: 100, nanoseconds: 500)
+        XCTAssertEqual(Set([a, b]).count, 1)
+    }
+
+    // MARK: - Round-Trip
+
+    func testFoundationDateRoundTrip() {
+        let original = Timestamp(seconds: 1705276800, nanoseconds: 123_000_000)
+        let date = original.foundationDate
+        let roundTripped = Timestamp(date)
+        XCTAssertEqual(original.seconds, roundTripped.seconds)
+        // Allow some nanosecond precision loss from Double round-trip
+        XCTAssertEqual(
+            Double(original.nanoseconds),
+            Double(roundTripped.nanoseconds),
+            accuracy: 1000 // microsecond precision via Double
+        )
+    }
+}
+
+// MARK: - FractionalSecondsPolicy Tests
+
+final class FractionalSecondsPolicyTests: XCTestCase {
+
+    func testNeverPolicy() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_456_789
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .never)
+        XCTAssertEqual(result, "2024-01-15T08:30:00Z")
+    }
+
+    func testNeverPolicyTime() throws {
+        let c = Time.Components(
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_456_789, offsetSeconds: 0
+        )
+        let result = RFC3339Parser.formatTime(c, fractional: .never)
+        XCTAssertEqual(result, "08:30:00Z")
+    }
+
+    func testIfNeededPolicyWithZeroNanos() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 0
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .ifNeeded)
+        XCTAssertEqual(result, "2024-01-15T08:30:00Z")
+    }
+
+    func testIfNeededPolicyWithNanos() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_000_000
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .ifNeeded)
+        XCTAssertEqual(result, "2024-01-15T08:30:00.123Z")
+    }
+
+    func testIfNeededTrimsTrailingZeros() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 100_000_000
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .ifNeeded)
+        XCTAssertEqual(result, "2024-01-15T08:30:00.1Z")
+    }
+
+    func testAlwaysPolicy3Digits() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 0
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 3))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.000Z")
+    }
+
+    func testAlwaysPolicy6Digits() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_456_789
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 6))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.123456Z")
+    }
+
+    func testAlwaysPolicy9Digits() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_456_789
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 9))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.123456789Z")
+    }
+
+    func testAlwaysPolicy1Digit() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 500_000_000
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 1))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.5Z")
+    }
+
+    func testAlwaysPolicyClampedBelow() throws {
+        // digits: 0 should clamp to 1
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 100_000_000
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 0))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.1Z")
+    }
+
+    func testAlwaysPolicyClampedAbove() throws {
+        // digits: 15 should clamp to 9
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 123_456_789
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 15))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.123456789Z")
+    }
+
+    func testAlwaysPolicyWithOffset() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 0, offsetSeconds: 19800
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .always(digits: 3))
+        XCTAssertEqual(result, "2024-01-15T08:30:00.000+05:30")
+    }
+
+    func testNeverPolicyWithNegativeOffset() throws {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 8, minute: 30, second: 0,
+            nanosecond: 500_000_000, offsetSeconds: -28800
+        )
+        let result = RFC3339Parser.formatDateTime(c, fractional: .never)
+        XCTAssertEqual(result, "2024-01-15T08:30:00-08:00")
+    }
+
+    // MARK: - Time Formatting Policies
+
+    func testTimeAlwaysPolicy() throws {
+        let c = Time.Components(
+            hour: 14, minute: 30, second: 0,
+            nanosecond: 0, offsetSeconds: 0
+        )
+        let result = RFC3339Parser.formatTime(c, fractional: .always(digits: 3))
+        XCTAssertEqual(result, "14:30:00.000Z")
+    }
+
+    func testTimeIfNeeded() throws {
+        let c = Time.Components(
+            hour: 14, minute: 30, second: 0,
+            nanosecond: 100_000_000, offsetSeconds: 0
+        )
+        let result = RFC3339Parser.formatTime(c, fractional: .ifNeeded)
+        XCTAssertEqual(result, "14:30:00.1Z")
+    }
+}
+
+// MARK: - DateTime.Components Tests
+
+final class DateTimeComponentsTests: XCTestCase {
+
+    func testTimestampComputation() {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 0, minute: 0, second: 0
+        )
+        XCTAssertEqual(c.timestamp.seconds, 1705276800)
+    }
+
+    func testTimestampWithOffset() {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 5, minute: 30, second: 0,
+            offsetSeconds: 19800 // +05:30
+        )
+        // 05:30 +05:30 = 00:00 UTC
+        XCTAssertEqual(c.timestamp.seconds, 1705276800)
+    }
+
+    func testTimestampWithNanos() {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 0, minute: 0, second: 0,
+            nanosecond: 123_456_789
+        )
+        XCTAssertEqual(c.timestamp.nanoseconds, 123_456_789)
+    }
+
+    func testComparableByTimestamp() {
+        let earlier = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 0, minute: 0, second: 0
+        )
+        let later = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 0, minute: 0, second: 1
+        )
+        XCTAssertTrue(earlier < later)
+    }
+
+    func testEpoch() {
+        let c = DateTime.Components(
+            year: 1970, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0
+        )
+        XCTAssertEqual(c.timestamp.seconds, 0)
+    }
+
+    func testPreEpoch() {
+        let c = DateTime.Components(
+            year: 1969, month: 12, day: 31,
+            hour: 23, minute: 59, second: 59
+        )
+        XCTAssertEqual(c.timestamp.seconds, -1)
+    }
+
+    func testFoundationDate() {
+        let c = DateTime.Components(
+            year: 2024, month: 1, day: 15,
+            hour: 0, minute: 0, second: 0
+        )
+        XCTAssertEqual(c.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
     }
 }

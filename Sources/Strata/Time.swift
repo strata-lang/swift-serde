@@ -11,7 +11,7 @@ import Foundation
 /// print(time)     // "14:30:00.123Z"
 /// ```
 public struct Time: Sendable {
-    public let components: TimeComponents
+    public let components: Components
 
     public var hour: Int { components.hour }
     public var minute: Int { components.minute }
@@ -19,17 +19,17 @@ public struct Time: Sendable {
     public var nanosecond: Int { components.nanosecond }
     public var offsetSeconds: Int { components.offsetSeconds }
 
-    /// Creates an `Time` by parsing an RFC 3339 full-time string.
+    /// Creates a `Time` by parsing an RFC 3339 full-time string.
     public init(_ string: String) throws {
         self.components = try RFC3339Parser.parseTimeOnly(string)
     }
 
-    /// Creates an `Time` from individual components.
+    /// Creates a `Time` from individual components.
     public init(
         hour: Int, minute: Int, second: Int,
         nanosecond: Int = 0, offsetSeconds: Int = 0
     ) throws {
-        let c = TimeComponents(
+        let c = Components(
             hour: hour, minute: minute, second: second,
             nanosecond: nanosecond, offsetSeconds: offsetSeconds
         )
@@ -37,9 +37,18 @@ public struct Time: Sendable {
         self.components = c
     }
 
-    /// Creates an `Time` from pre-validated components.
-    internal init(validated components: TimeComponents) {
+    /// Creates a `Time` from pre-validated components.
+    internal init(validated components: Components) {
         self.components = components
+    }
+
+    /// Returns `true` if both values represent the same time-of-day in UTC,
+    /// regardless of their UTC offsets.
+    ///
+    /// Unlike `==`, which requires all components (including offset) to match,
+    /// this method compares only the UTC-normalized time.
+    public func isSameInstant(as other: Time) -> Bool {
+        components.utcTimestamp == other.components.utcTimestamp
     }
 }
 
@@ -69,12 +78,13 @@ extension Time: CustomStringConvertible {
 
 extension Time: Codable {
     public init(from decoder: Decoder) throws {
-        let string = try decoder.singleValueContainer().decode(String.self)
+        let container = try decoder.singleValueContainer()
+        let string = try container.decode(String.self)
         do {
             self.components = try RFC3339Parser.parseTimeOnly(string)
         } catch {
             throw DecodingError.dataCorruptedError(
-                in: try decoder.singleValueContainer(),
+                in: container,
                 debugDescription: "Invalid RFC 3339 time: \(string)"
             )
         }

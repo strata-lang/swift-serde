@@ -5,8 +5,12 @@ internal enum RFC3339Validator {
     // MARK: - Date Validation
 
     /// Validates year, month, and day as a valid Gregorian calendar date.
+    /// Year must be in `0...9999` per RFC 3339's `full-year = 4DIGIT` grammar.
     @inline(__always)
     static func validateDate(year: Int, month: Int, day: Int) throws {
+        guard (0...9999).contains(year) else {
+            throw ParseError.invalidValue(field: "year", value: year)
+        }
         guard (1...12).contains(month) else {
             throw ParseError.invalidValue(field: "month", value: month)
         }
@@ -52,7 +56,7 @@ internal enum RFC3339Validator {
     // MARK: - Full Component Validation
 
     /// Validates all fields of an RFC 3339 date-time.
-    static func validateDateTime(_ c: DateTimeComponents) throws {
+    static func validateDateTime(_ c: DateTime.Components) throws {
         try validateDate(year: c.year, month: c.month, day: c.day)
         try validateTime(hour: c.hour, minute: c.minute, second: c.second)
         try validateNanosecond(c.nanosecond)
@@ -60,12 +64,12 @@ internal enum RFC3339Validator {
     }
 
     /// Validates all fields of an RFC 3339 full-date.
-    static func validateDateComponents(_ c: DateComponents) throws {
+    static func validateDateComponents(_ c: GregorianDate.Components) throws {
         try validateDate(year: c.year, month: c.month, day: c.day)
     }
 
     /// Validates all fields of an RFC 3339 full-time.
-    static func validateTimeComponents(_ c: TimeComponents) throws {
+    static func validateTimeComponents(_ c: Time.Components) throws {
         try validateTime(hour: c.hour, minute: c.minute, second: c.second)
         try validateNanosecond(c.nanosecond)
         try validateOffset(c.offsetSeconds)
