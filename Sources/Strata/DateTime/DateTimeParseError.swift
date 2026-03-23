@@ -1,5 +1,5 @@
 /// Errors produced by the byte-level RFC 3339 parser.
-public enum ParseError: Error, Sendable, CustomStringConvertible {
+public enum DateTimeParseError: Error, Sendable, CustomStringConvertible {
     case unexpectedEnd(pos: Int)
     case unexpectedByte(pos: Int, got: UInt8, expected: String)
     case expectedDigit(pos: Int, got: UInt8)

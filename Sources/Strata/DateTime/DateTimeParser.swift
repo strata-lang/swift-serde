@@ -22,7 +22,7 @@ func withUTF8Buffer<R>(
 
 @inline(__always)
 private func require(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int, _ n: Int) throws {
-    if i + n > buf.count { throw ParseError.unexpectedEnd(pos: i) }
+    if i + n > buf.count { throw DateTimeParseError.unexpectedEnd(pos: i) }
 }
 
 @inline(__always)
@@ -32,7 +32,7 @@ private func expectByte(
     try require(buf, i, 1)
     let got = buf[i]
     guard got == byte else {
-        throw ParseError.unexpectedByte(pos: i, got: got, expected: label)
+        throw DateTimeParseError.unexpectedByte(pos: i, got: got, expected: label)
     }
     i += 1
 }
@@ -41,7 +41,7 @@ private func expectByte(
 private func digit(_ buf: UnsafeBufferPointer<UInt8>, _ i: inout Int) throws -> Int {
     try require(buf, i, 1)
     let got = buf[i]
-    guard isDigit(got) else { throw ParseError.expectedDigit(pos: i, got: got) }
+    guard isDigit(got) else { throw DateTimeParseError.expectedDigit(pos: i, got: got) }
     i += 1
     return Int(got &- 48)
 }
@@ -76,7 +76,7 @@ func parseFractionalDigits(
 ) throws -> (value: Int, count: Int) {
     let start = i
     guard i < buf.count, isDigit(buf[i]) else {
-        throw ParseError.expectedDigit(pos: i, got: i < buf.count ? buf[i] : 0)
+        throw DateTimeParseError.expectedDigit(pos: i, got: i < buf.count ? buf[i] : 0)
     }
     var value = 0
     var stored = 0
@@ -178,7 +178,7 @@ func _parseOffset(
 
     // '+' or '-'
     guard b == 0x2B || b == 0x2D else {
-        throw ParseError.unexpectedByte(pos: i, got: b, expected: "'Z', '+', or '-'")
+        throw DateTimeParseError.unexpectedByte(pos: i, got: b, expected: "'Z', '+', or '-'")
     }
     let sign: Int = (b == 0x2D) ? -1 : 1
     i += 1
@@ -189,7 +189,7 @@ func _parseOffset(
 
     let totalSeconds = sign * (hh * 3600 + mm * 60)
     guard (-86_400...86_400).contains(totalSeconds) else {
-        throw ParseError.invalidValue(field: "offset", value: totalSeconds)
+        throw DateTimeParseError.invalidValue(field: "offset", value: totalSeconds)
     }
     return totalSeconds
 }
@@ -197,7 +197,7 @@ func _parseOffset(
 /// Ensures the parser has consumed all input.
 @inline(__always)
 func expectEnd(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int) throws {
-    if i != buf.count { throw ParseError.trailingBytes(pos: i) }
+    if i != buf.count { throw DateTimeParseError.trailingBytes(pos: i) }
 }
 
 /// Fast, thread-safe RFC 3339 parser operating directly on UTF-8 bytes.
@@ -222,7 +222,7 @@ internal enum RFC3339Parser {
             try require(buf, i, 1)
             let sep = buf[i]
             guard sep == 0x54 || sep == 0x74 else {
-                throw ParseError.unexpectedByte(pos: i, got: sep, expected: "'T'")
+                throw DateTimeParseError.unexpectedByte(pos: i, got: sep, expected: "'T'")
             }
             i += 1
 

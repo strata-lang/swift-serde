@@ -9,14 +9,14 @@ internal enum RFC3339Validator {
     @inline(__always)
     static func validateDate(year: Int, month: Int, day: Int) throws {
         guard (0...9999).contains(year) else {
-            throw ParseError.invalidValue(field: "year", value: year)
+            throw DateTimeParseError.invalidValue(field: "year", value: year)
         }
         guard (1...12).contains(month) else {
-            throw ParseError.invalidValue(field: "month", value: month)
+            throw DateTimeParseError.invalidValue(field: "month", value: month)
         }
         let maxDay = daysInMonth(year: year, month: month)
         guard (1...maxDay).contains(day) else {
-            throw ParseError.invalidValue(field: "day", value: day)
+            throw DateTimeParseError.invalidValue(field: "day", value: day)
         }
     }
 
@@ -26,14 +26,14 @@ internal enum RFC3339Validator {
     @inline(__always)
     static func validateTime(hour: Int, minute: Int, second: Int) throws {
         guard (0...23).contains(hour) else {
-            throw ParseError.invalidValue(field: "hour", value: hour)
+            throw DateTimeParseError.invalidValue(field: "hour", value: hour)
         }
         guard (0...59).contains(minute) else {
-            throw ParseError.invalidValue(field: "minute", value: minute)
+            throw DateTimeParseError.invalidValue(field: "minute", value: minute)
         }
         // RFC 3339 allows leap second (60)
         guard (0...60).contains(second) else {
-            throw ParseError.invalidValue(field: "second", value: second)
+            throw DateTimeParseError.invalidValue(field: "second", value: second)
         }
     }
 
@@ -41,7 +41,7 @@ internal enum RFC3339Validator {
     @inline(__always)
     static func validateNanosecond(_ nanosecond: Int) throws {
         guard (0...999_999_999).contains(nanosecond) else {
-            throw ParseError.invalidValue(field: "nanosecond", value: nanosecond)
+            throw DateTimeParseError.invalidValue(field: "nanosecond", value: nanosecond)
         }
     }
 
@@ -49,7 +49,7 @@ internal enum RFC3339Validator {
     @inline(__always)
     static func validateOffset(_ offsetSeconds: Int) throws {
         guard (-86_400...86_400).contains(offsetSeconds) else {
-            throw ParseError.invalidValue(field: "offset", value: offsetSeconds)
+            throw DateTimeParseError.invalidValue(field: "offset", value: offsetSeconds)
         }
     }
 
