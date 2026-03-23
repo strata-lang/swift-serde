@@ -59,7 +59,7 @@ let testStrings = [
 
 let iterations = 100_000
 
-// MARK: - NSDateFormatter (DateFormatter)
+// MARK: - DateFormatter Setup
 
 func setupDateFormatter() -> DateFormatter {
     let df = DateFormatter()
@@ -76,24 +76,6 @@ func setupDateFormatterWithFrac() -> DateFormatter {
     df.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSSSSXXXXX"
     return df
 }
-
-// MARK: - Date.ISO8601FormatStyle (new API)
-
-let iso8601NoFrac = Date.ISO8601FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!)
-    .year().month().day()
-    .dateSeparator(.dash)
-    .dateTimeSeparator(.standard)
-    .timeSeparator(.colon)
-    .timeZoneSeparator(.colon)
-    .time(includingFractionalSeconds: false)
-
-let iso8601WithFrac = Date.ISO8601FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!)
-    .year().month().day()
-    .dateSeparator(.dash)
-    .dateTimeSeparator(.standard)
-    .timeSeparator(.colon)
-    .timeZoneSeparator(.colon)
-    .time(includingFractionalSeconds: true)
 
 // MARK: - Run Benchmarks
 
@@ -113,7 +95,7 @@ let ourTime = benchmark("DateTime (ours)", iterations: iterations) {
 }
 print("DateTime (ours)                  : \(formatNanos(ourTime))/iter")
 
-// --- NSDateFormatter (no frac) ---
+// --- DateFormatter (no frac) ---
 let dfNoFrac = setupDateFormatter()
 let dfNoFracTime = benchmark("DateFormatter (no frac)", iterations: iterations) {
     for s in testStrings {
@@ -122,7 +104,7 @@ let dfNoFracTime = benchmark("DateFormatter (no frac)", iterations: iterations) 
 }
 print("DateFormatter (no frac)          : \(formatNanos(dfNoFracTime))/iter")
 
-// --- NSDateFormatter (with frac) ---
+// --- DateFormatter (with frac) ---
 let dfWithFrac = setupDateFormatterWithFrac()
 let dfWithFracTime = benchmark("DateFormatter (with frac)", iterations: iterations) {
     for s in testStrings {
@@ -131,7 +113,7 @@ let dfWithFracTime = benchmark("DateFormatter (with frac)", iterations: iteratio
 }
 print("DateFormatter (with frac)        : \(formatNanos(dfWithFracTime))/iter")
 
-// --- NSDateFormatter (try both) ---
+// --- DateFormatter (try both) ---
 let dfBothTime = benchmark("DateFormatter (try both)", iterations: iterations) {
     for s in testStrings {
         if dfWithFrac.date(from: s) == nil {
@@ -141,76 +123,129 @@ let dfBothTime = benchmark("DateFormatter (try both)", iterations: iterations) {
 }
 print("DateFormatter (try both)         : \(formatNanos(dfBothTime))/iter")
 
-// --- Date.ISO8601FormatStyle (no frac) ---
-let isoNoFracTime = benchmark("ISO8601FormatStyle (no frac)", iterations: iterations) {
-    for s in testStrings {
-        _ = try? iso8601NoFrac.parse(s)
-    }
-}
-print("ISO8601FormatStyle (no frac)     : \(formatNanos(isoNoFracTime))/iter")
-
-// --- Date.ISO8601FormatStyle (with frac) ---
-let isoWithFracTime = benchmark("ISO8601FormatStyle (with frac)", iterations: iterations) {
-    for s in testStrings {
-        _ = try? iso8601WithFrac.parse(s)
-    }
-}
-print("ISO8601FormatStyle (with frac)   : \(formatNanos(isoWithFracTime))/iter")
-
-// --- Date.ISO8601FormatStyle (try both) ---
-let isoBothTime = benchmark("ISO8601FormatStyle (try both)", iterations: iterations) {
-    for s in testStrings {
-        if (try? iso8601WithFrac.parse(s)) == nil {
-            _ = try? iso8601NoFrac.parse(s)
-        }
-    }
-}
-print("ISO8601FormatStyle (try both)    : \(formatNanos(isoBothTime))/iter")
-
-// --- Summary ---
+// --- Summary (DateFormatter) ---
 print()
 print(line())
 print("Speedup vs DateFormatter (try both)      : \(String(format: "%.1fx", dfBothTime / ourTime))")
-print("Speedup vs ISO8601FormatStyle (try both)  : \(String(format: "%.1fx", isoBothTime / ourTime))")
-print()
 
-// MARK: - Formatting Benchmark
+// --- ISO8601FormatStyle (requires macOS 12+ / iOS 15+) ---
+if #available(macOS 12, iOS 15, tvOS 15, watchOS 8, *) {
+    print()
+    print(line("="))
+    print("ISO8601FormatStyle Parsing Benchmark")
+    print(line("="))
+    print()
 
-print(line("="))
-print("RFC 3339 Formatting Benchmark")
-print(line("="))
-print()
+    let iso8601NoFrac = Date.ISO8601FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!)
+        .year().month().day()
+        .dateSeparator(.dash)
+        .dateTimeSeparator(.standard)
+        .timeSeparator(.colon)
+        .timeZoneSeparator(.colon)
+        .time(includingFractionalSeconds: false)
 
-// Pre-parse dates for formatting benchmarks
-let ourDateTimes = testStrings.compactMap { try? DateTime($0) }
-let foundationDates = ourDateTimes.map { $0.foundationDate }
+    let iso8601WithFrac = Date.ISO8601FormatStyle(timeZone: TimeZone(secondsFromGMT: 0)!)
+        .year().month().day()
+        .dateSeparator(.dash)
+        .dateTimeSeparator(.standard)
+        .timeSeparator(.colon)
+        .timeZoneSeparator(.colon)
+        .time(includingFractionalSeconds: true)
 
-// --- Our formatter ---
-let ourFmtTime = benchmark("DateTime.description (ours)", iterations: iterations) {
-    for dt in ourDateTimes {
-        _ = dt.description
+    let isoNoFracTime = benchmark("ISO8601FormatStyle (no frac)", iterations: iterations) {
+        for s in testStrings {
+            _ = try? iso8601NoFrac.parse(s)
+        }
     }
-}
-print("DateTime.description             : \(formatNanos(ourFmtTime))/iter")
+    print("ISO8601FormatStyle (no frac)     : \(formatNanos(isoNoFracTime))/iter")
 
-// --- DateFormatter format ---
-let dfFmtTime = benchmark("DateFormatter.string(from:)", iterations: iterations) {
-    for d in foundationDates {
-        _ = dfWithFrac.string(from: d)
+    let isoWithFracTime = benchmark("ISO8601FormatStyle (with frac)", iterations: iterations) {
+        for s in testStrings {
+            _ = try? iso8601WithFrac.parse(s)
+        }
     }
-}
-print("DateFormatter.string(from:)      : \(formatNanos(dfFmtTime))/iter")
+    print("ISO8601FormatStyle (with frac)   : \(formatNanos(isoWithFracTime))/iter")
 
-// --- ISO8601FormatStyle format ---
-let isoFmtTime = benchmark("Date.formatted(iso8601)", iterations: iterations) {
-    for d in foundationDates {
-        _ = d.formatted(iso8601WithFrac)
+    let isoBothTime = benchmark("ISO8601FormatStyle (try both)", iterations: iterations) {
+        for s in testStrings {
+            if (try? iso8601WithFrac.parse(s)) == nil {
+                _ = try? iso8601NoFrac.parse(s)
+            }
+        }
     }
-}
-print("Date.formatted(iso8601)          : \(formatNanos(isoFmtTime))/iter")
+    print("ISO8601FormatStyle (try both)    : \(formatNanos(isoBothTime))/iter")
 
-print()
-print(line())
-print("Formatting speedup vs DateFormatter      : \(String(format: "%.1fx", dfFmtTime / ourFmtTime))")
-print("Formatting speedup vs ISO8601FormatStyle  : \(String(format: "%.1fx", isoFmtTime / ourFmtTime))")
-print(line("="))
+    print()
+    print(line())
+    print("Speedup vs ISO8601FormatStyle (try both)  : \(String(format: "%.1fx", isoBothTime / ourTime))")
+
+    // MARK: - Formatting Benchmark (ISO8601FormatStyle)
+
+    print()
+    print(line("="))
+    print("RFC 3339 Formatting Benchmark")
+    print(line("="))
+    print()
+
+    let ourDateTimes = testStrings.compactMap { try? DateTime($0) }
+    let foundationDates = ourDateTimes.map { $0.foundationDate }
+
+    let ourFmtTime = benchmark("DateTime.description (ours)", iterations: iterations) {
+        for dt in ourDateTimes {
+            _ = dt.description
+        }
+    }
+    print("DateTime.description             : \(formatNanos(ourFmtTime))/iter")
+
+    let dfFmtTime = benchmark("DateFormatter.string(from:)", iterations: iterations) {
+        for d in foundationDates {
+            _ = dfWithFrac.string(from: d)
+        }
+    }
+    print("DateFormatter.string(from:)      : \(formatNanos(dfFmtTime))/iter")
+
+    let isoFmtTime = benchmark("Date.formatted(iso8601)", iterations: iterations) {
+        for d in foundationDates {
+            _ = d.formatted(iso8601WithFrac)
+        }
+    }
+    print("Date.formatted(iso8601)          : \(formatNanos(isoFmtTime))/iter")
+
+    print()
+    print(line())
+    print("Formatting speedup vs DateFormatter      : \(String(format: "%.1fx", dfFmtTime / ourFmtTime))")
+    print("Formatting speedup vs ISO8601FormatStyle  : \(String(format: "%.1fx", isoFmtTime / ourFmtTime))")
+    print(line("="))
+} else {
+    print()
+    print("(ISO8601FormatStyle benchmarks skipped — requires macOS 12+ / iOS 15+)")
+
+    // Formatting benchmark without ISO8601FormatStyle
+    print()
+    print(line("="))
+    print("RFC 3339 Formatting Benchmark")
+    print(line("="))
+    print()
+
+    let ourDateTimes = testStrings.compactMap { try? DateTime($0) }
+    let foundationDates = ourDateTimes.map { $0.foundationDate }
+
+    let ourFmtTime = benchmark("DateTime.description (ours)", iterations: iterations) {
+        for dt in ourDateTimes {
+            _ = dt.description
+        }
+    }
+    print("DateTime.description             : \(formatNanos(ourFmtTime))/iter")
+
+    let dfFmtTime = benchmark("DateFormatter.string(from:)", iterations: iterations) {
+        for d in foundationDates {
+            _ = dfWithFrac.string(from: d)
+        }
+    }
+    print("DateFormatter.string(from:)      : \(formatNanos(dfFmtTime))/iter")
+
+    print()
+    print(line())
+    print("Formatting speedup vs DateFormatter      : \(String(format: "%.1fx", dfFmtTime / ourFmtTime))")
+    print(line("="))
+}
