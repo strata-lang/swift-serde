@@ -60,6 +60,18 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(dt.offsetSeconds, -(23 * 3600 + 59 * 60))
     }
 
+    func testInvalidOffsetHour() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T08:30:00+24:00"))
+    }
+
+    func testInvalidOffsetMinute() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T08:30:00+00:60"))
+    }
+
+    func testInvalidOffsetMinute99() {
+        XCTAssertThrowsError(try DateTime("2024-01-15T08:30:00+00:99"))
+    }
+
     // MARK: - Fractional Seconds (1-9+ digits)
 
     func testFractional1Digit() throws {
@@ -208,6 +220,24 @@ final class DateTimeTests: XCTestCase {
             year: 2024, month: 1, day: 1,
             hour: 0, minute: 0, second: 0,
             nanosecond: 1_000_000_000
+        ))
+    }
+
+    func testComponentInitNonMinuteOffset() {
+        // Offsets must be minute-granularity
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0,
+            offsetSeconds: 1
+        ))
+    }
+
+    func testComponentInitOffsetTooLarge() {
+        // Max is ±23:59 = ±86340
+        XCTAssertThrowsError(try DateTime(
+            year: 2024, month: 1, day: 1,
+            hour: 0, minute: 0, second: 0,
+            offsetSeconds: 86400
         ))
     }
 
@@ -1152,6 +1182,25 @@ final class TimestampTests: XCTestCase {
         let date = Foundation.Date(timeIntervalSince1970: 0.9999999999)
         let ts = Timestamp(date)
         XCTAssertTrue(ts.nanoseconds < 1_000_000_000)
+    }
+
+    func testNanosecondNormalization() {
+        // 1_500_000_000 nanos = 1 second + 500_000_000 nanos
+        let ts = Timestamp(seconds: 100, nanoseconds: 1_500_000_000)
+        XCTAssertEqual(ts.seconds, 101)
+        XCTAssertEqual(ts.nanoseconds, 500_000_000)
+    }
+
+    func testNanosecondNormalizationExact() {
+        let ts = Timestamp(seconds: 100, nanoseconds: 1_000_000_000)
+        XCTAssertEqual(ts.seconds, 101)
+        XCTAssertEqual(ts.nanoseconds, 0)
+    }
+
+    func testNanosecondNoNormalizationNeeded() {
+        let ts = Timestamp(seconds: 100, nanoseconds: 999_999_999)
+        XCTAssertEqual(ts.seconds, 100)
+        XCTAssertEqual(ts.nanoseconds, 999_999_999)
     }
 
     // MARK: - Equatable

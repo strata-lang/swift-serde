@@ -27,7 +27,7 @@ Then add it to your target:
 
 ## Date & Time
 
-Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Codable`, `Hashable`, and `Comparable`.
+Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTime`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings.
 
 ### DateTime
 

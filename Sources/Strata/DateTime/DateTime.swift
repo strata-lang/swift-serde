@@ -30,8 +30,15 @@ public struct DateTime: Sendable {
     }
 
     /// Creates a `DateTime` from a Foundation `Date` (represented in UTC).
+    ///
+    /// - Precondition: The date must fall within the RFC 3339 representable range (years 0000–9999).
     public init(_ date: Foundation.Date) {
-        self.components = RFC3339Parser.dateToComponents(date)
+        let c = RFC3339Parser.dateToComponents(date)
+        precondition(
+            (0...9999).contains(c.year),
+            "DateTime only supports years in 0000...9999 per RFC 3339; got \(c.year)"
+        )
+        self.components = c
     }
 
     /// Creates a `DateTime` from individual components.

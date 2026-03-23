@@ -187,11 +187,14 @@ func _parseOffset(
     try expectByte(buf, &i, 0x3A, "':'") // ':'
     let mm = try digits2(buf, &i)
 
-    let totalSeconds = sign * (hh * 3600 + mm * 60)
-    guard (-86_400...86_400).contains(totalSeconds) else {
-        throw DateTimeParseError.invalidValue(field: "offset", value: totalSeconds)
+    guard (0...23).contains(hh) else {
+        throw DateTimeParseError.invalidValue(field: "offset hour", value: hh)
     }
-    return totalSeconds
+    guard (0...59).contains(mm) else {
+        throw DateTimeParseError.invalidValue(field: "offset minute", value: mm)
+    }
+
+    return sign * (hh * 3600 + mm * 60)
 }
 
 /// Ensures the parser has consumed all input.

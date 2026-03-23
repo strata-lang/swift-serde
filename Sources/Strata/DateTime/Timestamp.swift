@@ -23,8 +23,9 @@ public struct Timestamp: Sendable, Hashable {
     public let nanoseconds: UInt32
 
     public init(seconds: Int64, nanoseconds: UInt32) {
-        self.seconds = seconds
-        self.nanoseconds = nanoseconds
+        let extra = Int64(nanoseconds / 1_000_000_000)
+        self.seconds = seconds + extra
+        self.nanoseconds = nanoseconds % 1_000_000_000
     }
 
     /// Creates a timestamp from a Foundation `Date`.

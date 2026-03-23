@@ -39,7 +39,7 @@ Then add it to your target:
 
 ### Date & Time
 
-Strata provides RFC 3339 date and time types that are `Sendable`, `Codable`, `Hashable`, and `Comparable`. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
+Strata provides RFC 3339 date and time types that are `Sendable`, `Hashable`, and `Comparable`. `DateTime`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
 
 ```swift
 import Strata
@@ -119,7 +119,7 @@ struct Transaction: Codable {
 
 - **`DateTime`** - RFC 3339 date-time with timezone offset and nanosecond precision
 - **`GregorianDate`** - RFC 3339 date (`YYYY-MM-DD`) with no time or timezone
-- **`Time`** - RFC 3339 time (`HH:MM:SS[.frac]Z`) with timezone offset
+- **`Time`** - RFC 3339 time (`HH:MM:SS[.frac](Z|±HH:MM)`) with timezone offset
 - **`Timestamp`** - Unix epoch seconds + nanoseconds (protobuf-compatible)
 - **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.always(digits:)`)
 
