@@ -25,6 +25,94 @@ Then add it to your target:
 )
 ```
 
+## Date & Time
+
+Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTime`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings.
+
+### DateTime
+
+A full RFC 3339 date-time with timezone offset:
+
+```swift
+import Strata
+
+let dt = try DateTime("2024-01-15T14:30:00+05:30")
+dt.year           // 2024
+dt.hour           // 14
+dt.offsetSeconds  // 19800
+dt.foundationDate // Foundation Date at 2024-01-15T09:00:00Z
+print(dt)         // "2024-01-15T14:30:00+05:30"
+```
+
+Create from components or from a Foundation `Date`:
+
+```swift
+let dt = try DateTime(year: 2024, month: 6, day: 15, hour: 14, minute: 30, second: 0)
+let dt = DateTime(Foundation.Date()) // current time in UTC
+```
+
+### GregorianDate
+
+A calendar date with no time or timezone:
+
+```swift
+let date = try GregorianDate("2024-01-15")
+date.year  // 2024
+date.month // 1
+date.day   // 15
+```
+
+### Time
+
+A time-of-day with timezone offset:
+
+```swift
+let time = try Time("14:30:00.123Z")
+time.hour       // 14
+time.nanosecond // 123_000_000
+```
+
+### Codable Support
+
+All date/time types encode and decode as RFC 3339 strings:
+
+```swift
+struct Event: Codable {
+    let name: String
+    let created: DateTime
+    let date: GregorianDate
+}
+
+let json = #"{"name":"launch","created":"2024-01-15T08:30:00Z","date":"2024-01-15"}"#
+let event = try JSONDecoder().decode(Event.self, from: json.data(using: .utf8)!)
+```
+
+### Comparing Instants
+
+`DateTime` uses component-based equality — two values with different offsets are not equal even if they represent the same instant. Use `isSameInstant(as:)` to compare by instant:
+
+```swift
+let india = try DateTime("2024-01-15T14:30:00+05:30")
+let utc   = try DateTime("2024-01-15T09:00:00Z")
+india == utc                 // false (different components)
+india.isSameInstant(as: utc) // true  (same point in time)
+```
+
+You can also compare timestamps directly:
+
+```swift
+india.timestamp == utc.timestamp // true
+```
+
+### Timestamp
+
+A high-precision point in time (seconds + nanoseconds since Unix epoch), modeled after Protocol Buffers' `google.protobuf.Timestamp`:
+
+```swift
+let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
+ts.foundationDate // Foundation Date equivalent
+```
+
 ## Using StringCodable
 
 The `StringCodable` wrapper encodes and decodes values as strings, which is useful for maintaining precision with large numbers in JSON:

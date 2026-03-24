@@ -1,11 +1,12 @@
 # ``Strata``
 
-A Swift package for robust decoding and encoding with helpful wrappers.
+A Swift package for robust decoding and encoding with helpful wrappers, and RFC 3339 date and time types.
 
 ## Overview
 
-Strata provides a collection of property wrappers and utilities to make Codable types more robust and flexible. It helps you handle common scenarios like:
+Strata provides a collection of property wrappers, utilities, and value types to make working with `Codable` more robust and flexible. It helps you handle common scenarios like:
 
+- Parsing, formatting, and round-tripping RFC 3339 dates, times, and date-times
 - Encoding numeric values as strings for compatibility with systems that don't support large integers
 - Safely handling integers that exceed JavaScript's safe integer range
 - Validating and transforming values during decoding
@@ -14,6 +15,15 @@ Strata provides a collection of property wrappers and utilities to make Codable 
 The package is designed to work seamlessly with Swift's `Codable` protocol while adding powerful transformation capabilities.
 
 ## Topics
+
+### Date & Time
+
+- ``DateTime``
+- ``GregorianDate``
+- ``Time``
+- ``Timestamp``
+- ``FractionalSecondsPolicy``
+- ``DateTimeParseError``
 
 ### Wrapper Types
 
