@@ -1,6 +1,6 @@
 # Strata
 
-A Swift package for robust decoding and encoding with helpful wrappers, and high-performance RFC 3339 date and time types.
+A Swift package with Codable extensions, and high-performance RFC 3339 date and time types.
 
 [![Documentation](https://img.shields.io/badge/docs-github.io-blue)](https://strata-lang.github.io/strata-swift/documentation/strata/)
 
