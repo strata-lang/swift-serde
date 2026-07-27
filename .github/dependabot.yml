@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Strata has no runtime dependencies, so this only covers the Actions used by
+  # the CI and documentation workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

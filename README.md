@@ -2,7 +2,14 @@
 
 A Swift package with Codable extensions, and high-performance RFC 3339 date and time types.
 
-[![Documentation](https://img.shields.io/badge/docs-github.io-blue)](https://strata-lang.github.io/strata-swift/documentation/strata/)
+[![CI](https://github.com/strata-lang/swift-serde/actions/workflows/ci.yml/badge.svg)](https://github.com/strata-lang/swift-serde/actions/workflows/ci.yml)
+[![Documentation](https://img.shields.io/badge/docs-github.io-blue)](https://strata-lang.github.io/swift-serde/documentation/strata/)
+[![Swift 6.0+](https://img.shields.io/badge/swift-6.0%2B-orange.svg)](https://swift.org)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20iOS%20%7C%20tvOS%20%7C%20watchOS%20%7C%20visionOS%20%7C%20Linux-lightgrey.svg)](#installation)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+> The repository is named `swift-serde`; the library and module it vends are
+> named `Strata`, so you `import Strata`.
 
 ## Overview
 
@@ -22,7 +29,7 @@ Add Strata to your `Package.swift` dependencies:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/strata-lang/strata-swift.git", from: "1.0.0")
+    .package(url: "https://github.com/strata-lang/swift-serde.git", from: "0.1.0")
 ]
 ```
 
@@ -173,13 +180,35 @@ swift run -c release Benchmarks
 ## Documentation
 
 For detailed documentation, tutorials, and API reference, visit:  
-**[https://strata-lang.github.io/strata-swift/documentation/strata/](https://strata-lang.github.io/strata-swift/documentation/strata/)**
+**[https://strata-lang.github.io/swift-serde/documentation/strata/](https://strata-lang.github.io/swift-serde/documentation/strata/)**
 
-## Future Enhancements
+To build the documentation locally, see [DOCS.md](DOCS.md).
+
+## Roadmap
 
 - Add a configurable option to NOT encode StringCodable wrappers as Strings and use the native type instead. This can enable interoperability with wire formats aside from JSON.
 - Add a configurable option to NOT include invalid values in error messages to provide tools to avoid leaking confidential information to error logs.
 
+Both are breaking changes to encoding behavior and are the main reason the
+package is still pre-1.0.
+
+## Versioning
+
+Strata follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While
+the version is below 1.0, minor version bumps may contain breaking changes; patch
+releases will not. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+## Contributing
+
+Contributions are welcome. Strata is a small, focused package, so **please open
+an issue to discuss changes to public API before writing code** — see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the details, and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
+
+To report a security vulnerability, please follow [SECURITY.md](SECURITY.md)
+rather than opening a public issue.
+
 ## License
 
-[Your license here]
+Strata is available under the MIT License. See [LICENSE](LICENSE) for the full
+text.

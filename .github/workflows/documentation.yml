@@ -19,30 +19,60 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      
+        uses: actions/checkout@v5
+
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-      
+
+      - name: Show Swift version
+        run: swift --version
+
+      # STRATA_BUILD_DOCS opts the swift-docc-plugin dependency into the package
+      # graph; see the note at the bottom of Package.swift. Without it, the
+      # generate-documentation subcommand does not exist.
+      #
+      # --hosting-base-path must match the repository name, since the site is
+      # served from https://strata-lang.github.io/swift-serde/.
       - name: Build Documentation
+        env:
+          STRATA_BUILD_DOCS: "1"
         run: |
           swift package --allow-writing-to-directory ./docs \
             generate-documentation --target Strata \
             --disable-indexing \
             --transform-for-static-hosting \
-            --hosting-base-path strata-swift \
+            --hosting-base-path swift-serde \
             --output-path ./docs
-      
+
+      # DocC serves the real content from /documentation/strata/, so the site
+      # root would otherwise render an empty shell.
+      - name: Redirect site root to the documentation entry point
+        run: |
+          cat > ./docs/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <title>Strata</title>
+              <meta http-equiv="refresh" content="0; url=./documentation/strata/">
+              <link rel="canonical" href="./documentation/strata/">
+            </head>
+            <body>
+              <p><a href="./documentation/strata/">Continue to the Strata documentation</a>.</p>
+            </body>
+          </html>
+          HTML
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: './docs'
-      
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

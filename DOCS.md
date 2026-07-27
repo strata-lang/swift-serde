@@ -18,11 +18,41 @@ Documentation is automatically built and deployed when changes are pushed to the
    - Set **Source** to "GitHub Actions"
 4. Push to the `main` branch to trigger the first deployment
 
-The documentation will be available at: `https://strata-lang.github.io/strata-swift/`
+The documentation will be available at: `https://strata-lang.github.io/swift-serde/`
+
+> **`--hosting-base-path` must match the repository name (`swift-serde`).** GitHub
+> Pages serves the site from a subdirectory, and DocC bakes this prefix into every
+> asset URL. If it is wrong, the site loads a blank page with 404s for its CSS and
+> JavaScript.
 
 ## Building Documentation Locally
 
-### Using xcodebuild (Recommended)
+### Using the DocC plugin (Recommended)
+
+The `generate-documentation` command comes from
+[swift-docc-plugin](https://github.com/apple/swift-docc-plugin). Strata gates that
+dependency behind the `STRATA_BUILD_DOCS` environment variable so that consumers
+of the package do not inherit it — **without the variable set, the subcommand does
+not exist and the build fails with `Unknown subcommand or plugin name`.**
+
+Preview with a live-reloading local server:
+
+```bash
+STRATA_BUILD_DOCS=1 swift package --disable-sandbox preview-documentation --target Strata
+```
+
+Or produce the same static output the deploy workflow does:
+
+```bash
+STRATA_BUILD_DOCS=1 swift package --allow-writing-to-directory ./docs \
+  generate-documentation --target Strata \
+  --disable-indexing \
+  --transform-for-static-hosting \
+  --hosting-base-path swift-serde \
+  --output-path ./docs
+```
+
+### Using xcodebuild
 
 Build the documentation archive:
 
@@ -37,8 +67,8 @@ Transform for static hosting:
 
 ```bash
 xcrun docc process-archive transform-for-static-hosting \
-  /Users/$(whoami)/Projects/strata-swift/DerivedData/Build/Products/Debug/Strata.doccarchive \
-  --hosting-base-path strata-swift \
+  ./DerivedData/Build/Products/Debug/Strata.doccarchive \
+  --hosting-base-path swift-serde \
   --output-path ./docs
 ```
 
@@ -56,7 +86,7 @@ Or serve it locally with Python:
 # After transforming to static hosting
 cd docs
 python3 -m http.server 8000
-# Visit http://localhost:8000/strata-swift/documentation/strata/
+# Visit http://localhost:8000/swift-serde/documentation/strata/
 ```
 
 ## Documentation Structure

@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Strata behaves incorrectly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a report. The more precisely you can
+        pin down the input, the faster this gets fixed.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you observe, and what did you expect instead?
+      placeholder: |
+        Parsing "2024-01-15T14:30:60Z" succeeds, but 60 is not a valid second
+        outside of a leap second context. I expected it to throw.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: >
+        The smallest Swift snippet that shows the problem. For the RFC 3339
+        parsers, the exact input string is usually the important part.
+      render: swift
+      placeholder: |
+        import Strata
+
+        let dt = try DateTime("2024-01-15T14:30:60Z")
+        print(dt) // expected a thrown error
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Strata version
+      description: A release tag, or the commit SHA if you are tracking a branch.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: swift-version
+    attributes:
+      label: Swift version
+      description: Output of `swift --version`.
+      placeholder: "Swift 6.2.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - macOS
+        - iOS
+        - tvOS
+        - watchOS
+        - visionOS
+        - Linux
+    validations:
+      required: true
