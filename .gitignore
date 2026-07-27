@@ -1,6 +1,9 @@
 .DS_Store
 /.build
 /Packages
+# Not committed: Strata has no runtime dependencies, and the only entry this
+# file ever gains is swift-docc-plugin, which is conditional on STRATA_BUILD_DOCS.
+/Package.resolved
 xcuserdata/
 DerivedData/
 .swiftpm/configuration/registries.json
