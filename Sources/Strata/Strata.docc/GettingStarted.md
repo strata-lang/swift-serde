@@ -218,20 +218,24 @@ struct Order: Codable {
 The library provides built-in types for JavaScript safe integers:
 
 ```swift
-struct Data: Codable {
+struct Account: Codable {
     @SafeInt var id: Int64           // -(2^53 - 1) to (2^53 - 1)
     @SafeUInt var count: UInt64      // 0 to (2^53 - 1)
 }
 ```
 
-Or use them with the generic wrapper:
+`SafeInt` and `SafeUInt` are standalone wrappers, so there is no bounds type to
+name. Their limits are available as static constants:
 
 ```swift
-struct Data: Codable {
-    @Bounded<SafeInt64> var id: Int64
-    @Bounded<SafeUInt64> var count: UInt64
-}
+SafeInt.minSafeInteger   // -9007199254740991
+SafeInt.maxSafeInteger   //  9007199254740991
+SafeUInt.minSafeInteger  //  0
+SafeUInt.maxSafeInteger  //  9007199254740991
 ```
+
+For any other range, use ``Bounded`` with a ``BoundedCodable`` type of your own,
+as shown above.
 
 ### How Bounded Works
 

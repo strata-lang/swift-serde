@@ -10,7 +10,30 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ## [Unreleased]
 
+### Changed
+
+- **`SafeInt` and `SafeUInt` are now standalone property wrappers** rather than
+  typealiases for `Bounded<SafeInt64>` and `Bounded<SafeUInt64>`. The bounds
+  types `SafeInt64` and `SafeUInt64` existed only to carry the range constants
+  and have been removed; a public typealias cannot hide its generic argument, so
+  they could not be made internal while `SafeInt` remained an alias.
+
+  Encoding, decoding, validation, error messages, and
+  `SafeInt.minSafeInteger`/`maxSafeInteger` are unchanged. Code written as
+  `@SafeInt var id: Int64` or `SafeInt(42)` is unaffected. Code that named
+  `SafeInt64`/`SafeUInt64` directly, or wrote `Bounded<SafeInt64>` instead of
+  `SafeInt`, must switch to `SafeInt`/`SafeUInt`.
+
+  `Bounded` and `BoundedCodable` are unchanged and remain the way to define
+  custom ranges.
+
 ### Fixed
+
+- **`Bounded` no longer describes every range as JavaScript's.** Its decoding
+  and encoding errors hardcoded "outside JavaScript safe integer range", so a
+  custom bound reported `Value 150.0 is outside JavaScript safe integer range
+  (0.0 to 100.0)`. Generic bounds now say "outside the allowed range"; `SafeInt`
+  and `SafeUInt` still name the JavaScript range, as before.
 
 - **`StringCodable` now works as a property wrapper.** It was declared
   `@propertyWrapper` but never provided `init(wrappedValue:)`, so
