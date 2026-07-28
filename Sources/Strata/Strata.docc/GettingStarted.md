@@ -115,19 +115,40 @@ ts.foundationDate // Foundation Date equivalent
 
 ## Using StringCodable
 
-The `StringCodable` wrapper encodes and decodes values as strings, which is useful for maintaining precision with large numbers in JSON:
+The `StringCodable` wrapper encodes and decodes values as strings, which is useful for maintaining precision with large numbers in JSON. Use it as a property wrapper and let Swift synthesize the rest:
 
 ```swift
 import Strata
 
 struct User: Codable {
+    @StringCodable var id: Int64
+    @StringCodable var balance: Double
+}
+
+let user = User(id: 9007199254740993, balance: 1.5)
+String(data: try JSONEncoder().encode(user), encoding: .utf8)
+// {"id":"9007199254740993","balance":"1.5"}
+```
+
+Wrapped properties accept default values too:
+
+```swift
+struct Settings: Codable {
+    @StringCodable var retries: Int64 = 3
+}
+```
+
+If you need finer control — mixing wrapped and unwrapped properties, or applying a wrapper only on decode — write the conformance by hand and use ``Swift/KeyedDecodingContainer/decodeWrapper(_:forKey:)``:
+
+```swift
+struct User: Codable {
     let id: Int64
     let balance: Double
-    
+
     enum CodingKeys: String, CodingKey {
         case id, balance
     }
-    
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         // Decode as string, get typed value

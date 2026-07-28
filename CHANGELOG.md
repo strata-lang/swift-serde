@@ -10,6 +10,21 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`StringCodable` now works as a property wrapper.** It was declared
+  `@propertyWrapper` but never provided `init(wrappedValue:)`, so
+  `@StringCodable var id: Int64` could not be given a default value and the
+  synthesized memberwise initializer demanded a `StringCodable<Int64>` rather
+  than an `Int64`. `Bounded` and `Indirect` both supplied the initializer, so
+  only `StringCodable` was affected.
+
+  This changes the synthesized memberwise initializer of any type with a
+  `@StringCodable` property: it now takes the unwrapped value, so
+  `User(id: StringCodable(5))` becomes `User(id: 5)`. The unlabeled
+  `StringCodable(_:)` and the failable `StringCodable(_:)` for optionals are
+  unchanged.
+
 ## [0.1.0] - 2026-07-27
 
 First tagged release. Everything below has been present since the package was
