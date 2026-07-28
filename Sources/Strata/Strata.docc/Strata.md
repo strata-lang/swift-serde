@@ -41,8 +41,6 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 - ``SafeInt``
 - ``SafeUInt``
 - ``BoundedCodable``
-- ``SafeInt64``
-- ``SafeUInt64``
 
 ### Dictionary Wrappers
 
