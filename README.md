@@ -94,8 +94,8 @@ struct User: Codable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         // Encode as string
-        try container.encodeWrapper(StringCodable(wrappedValue: id), forKey: .id)
-        try container.encodeWrapper(StringCodable(wrappedValue: balance), forKey: .balance)
+        try container.encode(StringCodable(id), forKey: .id)
+        try container.encode(StringCodable(balance), forKey: .balance)
     }
 }
 ```

@@ -214,7 +214,11 @@ public struct CodableWrapperDictionaryValueCoder<W: CodableWrapper & Codable>: D
  ```swift
  struct Data: Codable {
      let scores: [Int64: String]
-     
+
+     enum CodingKeys: String, CodingKey {
+         case scores
+     }
+
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          self.scores = try container.decodeWrapper(
@@ -251,7 +255,11 @@ public typealias DictionaryWithCodableWrapperKeys<
  ```swift
  struct Data: Codable {
      let prices: [String: Int64]
-     
+
+     enum CodingKeys: String, CodingKey {
+         case prices
+     }
+
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          self.prices = try container.decodeWrapper(
@@ -287,7 +295,11 @@ public typealias DictionaryWithCodableWrapperValues<
  ```swift
  struct Data: Codable {
      let mapping: [Int64: Int64]
-     
+
+     enum CodingKeys: String, CodingKey {
+         case mapping
+     }
+
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          self.mapping = try container.decodeWrapper(

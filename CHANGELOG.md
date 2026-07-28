@@ -30,10 +30,12 @@ first published; this entry establishes a baseline for future changes.
   JavaScript's safe integer range.
 - **`Bounded`** — range-validated numeric wrapper underpinning `SafeInt`.
 - **`Indirect`** — property wrapper enabling recursive value types.
-- **`CodableDictionaryWrapper`** — support for dictionaries with dynamic keys.
-- **`DynamicCodingKey`** and `KeyedDecodingContainer` extensions for custom
-  decoding behaviors.
-- Enhanced `DecodingError` construction for clearer error messages.
+- **`CodableDictionaryWrapper`** — support for dictionaries with dynamic keys,
+  along with the `DictionaryKeyCoder` and `DictionaryValueCoder` protocols and
+  their default, `CodableWrapper`, and `LosslessStringConvertible` conformers.
+- **`KeyedDecodingContainer.decodeWrapper(_:forKey:)`** and
+  **`decodeWrapperIfPresent(_:forKey:)`** for decoding a wrapped value directly
+  to its underlying type.
 
 [Unreleased]: https://github.com/strata-lang/swift-serde/compare/0.1.0...HEAD
 [0.1.0]: https://github.com/strata-lang/swift-serde/releases/tag/0.1.0
