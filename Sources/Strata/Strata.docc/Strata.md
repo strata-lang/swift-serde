@@ -16,6 +16,10 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 
 ## Topics
 
+### Essentials
+
+- <doc:GettingStarted>
+
 ### Date & Time
 
 - ``DateTime``
@@ -29,17 +33,35 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 
 - ``CodableWrapper``
 - ``StringCodable``
+- ``Indirect``
+
+### Bounded Integers
+
+- ``Bounded``
 - ``SafeInt``
+- ``SafeUInt``
+- ``BoundedCodable``
+- ``SafeInt64``
+- ``SafeUInt64``
 
 ### Dictionary Wrappers
 
 - ``CodableDictionaryWrapper``
+- ``DictionaryWithCodableWrapperKeys``
+- ``DictionaryWithCodableWrapperValues``
+- ``DictionaryWithCodableWrapperKeysAndValues``
+
+### Dictionary Key & Value Coders
+
+- ``DictionaryKeyCoder``
+- ``DictionaryValueCoder``
+- ``DefaultDictionaryKeyCoder``
+- ``DefaultDictionaryValueCoder``
+- ``CodableWrapperDictionaryKeyCoder``
+- ``CodableWrapperDictionaryValueCoder``
+- ``LosslessStringConvertibleDictionaryKeyCoder``
+- ``LosslessStringConvertibleDictionaryValueCoder``
 
 ### Decoding Utilities
 
-- ``KeyedDecodingContainer``
-- ``DynamicCodingKey``
-
-### Error Handling
-
-- ``DecodingError``
+- ``Swift/KeyedDecodingContainer``

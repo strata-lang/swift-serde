@@ -46,11 +46,18 @@ Or produce the same static output the deploy workflow does:
 ```bash
 STRATA_BUILD_DOCS=1 swift package --allow-writing-to-directory ./docs \
   generate-documentation --target Strata \
+  --include-extended-types \
   --disable-indexing \
   --transform-for-static-hosting \
   --hosting-base-path swift-serde \
   --output-path ./docs
 ```
+
+`--include-extended-types` is required for Strata's public extensions on stdlib
+types — without it, `KeyedDecodingContainer.decodeWrapper(_:forKey:)` is silently
+omitted from the published documentation. Extended types are documented under a
+`Swift/` path, so links to them are written ``` ``Swift/KeyedDecodingContainer`` ```
+rather than ``` ``KeyedDecodingContainer`` ```.
 
 ### Using xcodebuild
 

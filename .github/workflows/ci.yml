@@ -75,12 +75,18 @@ jobs:
 
     # Catches DocC breakage on the PR rather than after merge, when the deploy
     # workflow is the first thing to notice.
+    #
+    # --warnings-as-errors is deliberately used here and NOT in the deploy
+    # workflow: a dangling documentation link should fail review, but it should
+    # never be the reason the published site stops updating.
     - name: Build documentation
       env:
         STRATA_BUILD_DOCS: "1"
       run: |
         swift package --allow-writing-to-directory ./docs \
           generate-documentation --target Strata \
+          --include-extended-types \
+          --warnings-as-errors \
           --disable-indexing \
           --transform-for-static-hosting \
           --hosting-base-path swift-serde \

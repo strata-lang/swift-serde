@@ -168,7 +168,7 @@ struct Transaction: Codable {
 
 - Explore the API documentation for ``CodableWrapper``
 - Learn about ``CodableDictionaryWrapper`` for dynamic key handling
-- See ``KeyedDecodingContainer`` for custom decoding utilities
+- See ``Swift/KeyedDecodingContainer`` for custom decoding utilities
 
 ## Creating Custom Bounded Types
 

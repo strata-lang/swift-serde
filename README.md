@@ -134,20 +134,24 @@ struct Transaction: Codable {
 
 - **`CodableWrapper`** - Protocol for types that wrap other codable values
 - **`StringCodable`** - Wraps `LosslessStringConvertible` types to encode/decode as strings
-- **`SafeInt`** - Wraps `Int64` values with JavaScript safe integer range validation
+- **`Indirect`** - Property wrapper enabling recursive value types
+
+### Bounded Integers
+
+- **`Bounded`** - Range-validated numeric wrapper
+- **`SafeInt`** / **`SafeUInt`** - Integer wrappers validated against JavaScript's safe integer range
+- **`BoundedCodable`** - Protocol for defining custom bounds
 
 ### Dictionary Wrappers
 
 - **`CodableDictionaryWrapper`** - Handle dictionaries with dynamic keys
+- **`DictionaryWithCodableWrapperKeys`** / **`...Values`** / **`...KeysAndValues`** - Convenience aliases for wrapped dictionaries
+- **`DictionaryKeyCoder`** / **`DictionaryValueCoder`** - Protocols for customizing how dictionary keys and values are coded
 
 ### Decoding Utilities
 
-- **`KeyedDecodingContainer`** - Extensions for custom decoding behaviors
-- **`DynamicCodingKey`** - Support for dynamic coding keys
-
-### Error Handling
-
-- Enhanced `DecodingError` types for better error messages
+- **`KeyedDecodingContainer.decodeWrapper(_:forKey:)`** - Decode a wrapped value directly to its underlying type
+- **`KeyedDecodingContainer.decodeWrapperIfPresent(_:forKey:)`** - The optional-returning variant
 
 ## Performance
 
