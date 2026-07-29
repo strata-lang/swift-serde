@@ -35,11 +35,19 @@ public protocol BoundedCodable {
  
  Example:
  ```swift
- struct Data: Codable {
-     @Bounded<SafeInt64> var id: Int64
-     @Bounded<SafeUInt64> var count: UInt64
+ struct Percentage: BoundedCodable {
+     typealias Value = Double
+     static let minimum: Double = 0.0
+     static let maximum: Double = 100.0
+ }
+
+ struct Product: Codable {
+     @Bounded<Percentage> var discount: Double
  }
  ```
+
+ For JavaScript-safe integers, prefer ``SafeInt`` and ``SafeUInt``, which apply
+ the same validation without requiring a bounds type.
  */
 @propertyWrapper
 public struct Bounded<T: BoundedCodable>: Codable, Equatable, Hashable {
@@ -62,34 +70,22 @@ public struct Bounded<T: BoundedCodable>: Codable, Equatable, Hashable {
     }
     
     public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        let value = try container.decode(T.Value.self)
-        
-        guard value >= T.minimum && value <= T.maximum else {
-            throw DecodingError.dataCorrupted(
-                DecodingError.Context(
-                    codingPath: container.codingPath,
-                    debugDescription: "Value \(value) is outside JavaScript safe integer range (\(T.minimum) to \(T.maximum))"
-                )
-            )
-        }
-        
-        self.wrappedValue = value
+        self.wrappedValue = try decodeBounded(
+            from: decoder,
+            minimum: T.minimum,
+            maximum: T.maximum,
+            rangeDescription: "the allowed range"
+        )
     }
-    
+
     public func encode(to encoder: Encoder) throws {
-        guard wrappedValue >= T.minimum && wrappedValue <= T.maximum else {
-            throw EncodingError.invalidValue(
-                wrappedValue,
-                EncodingError.Context(
-                    codingPath: encoder.codingPath,
-                    debugDescription: "Value \(wrappedValue) is outside JavaScript safe integer range (\(T.minimum) to \(T.maximum))"
-                )
-            )
-        }
-        
-        var container = encoder.singleValueContainer()
-        try container.encode(wrappedValue)
+        try encodeBounded(
+            wrappedValue,
+            to: encoder,
+            minimum: T.minimum,
+            maximum: T.maximum,
+            rangeDescription: "the allowed range"
+        )
     }
     
     public static func == (lhs: Bounded<T>, rhs: Bounded<T>) -> Bool {
@@ -117,18 +113,53 @@ extension Bounded: CodableWrapper {
     }
 }
 
-// MARK: - Built-in Bounded Types
+// MARK: - Shared Range Validation
 
-/// Represents an Int64 value within JavaScript's safe integer range: -(2^53 - 1) to (2^53 - 1)
-public struct SafeInt64: BoundedCodable {
-    public typealias Value = Int64
-    public static let minimum: Int64 = -9007199254740991 // -(2^53 - 1)
-    public static let maximum: Int64 = 9007199254740991  // 2^53 - 1
+/// Decodes a single value and rejects anything outside `minimum...maximum`.
+///
+/// Shared by ``Bounded``, ``SafeInt``, and ``SafeUInt`` so the three stay in
+/// step. `rangeDescription` names the range in the error message, which is why
+/// `SafeInt` can say "JavaScript safe integer range" while a custom `Bounded`
+/// bound does not claim to be one.
+internal func decodeBounded<Value: Codable & Comparable>(
+    from decoder: Decoder,
+    minimum: Value,
+    maximum: Value,
+    rangeDescription: String
+) throws -> Value {
+    let container = try decoder.singleValueContainer()
+    let value = try container.decode(Value.self)
+
+    guard value >= minimum && value <= maximum else {
+        throw DecodingError.dataCorrupted(
+            DecodingError.Context(
+                codingPath: container.codingPath,
+                debugDescription: "Value \(value) is outside \(rangeDescription) (\(minimum) to \(maximum))"
+            )
+        )
+    }
+
+    return value
 }
 
-/// Represents a UInt64 value within JavaScript's safe integer range: 0 to (2^53 - 1)
-public struct SafeUInt64: BoundedCodable {
-    public typealias Value = UInt64
-    public static let minimum: UInt64 = 0
-    public static let maximum: UInt64 = 9007199254740991  // 2^53 - 1
+/// Encodes a single value, rejecting anything outside `minimum...maximum`.
+internal func encodeBounded<Value: Codable & Comparable>(
+    _ value: Value,
+    to encoder: Encoder,
+    minimum: Value,
+    maximum: Value,
+    rangeDescription: String
+) throws {
+    guard value >= minimum && value <= maximum else {
+        throw EncodingError.invalidValue(
+            value,
+            EncodingError.Context(
+                codingPath: encoder.codingPath,
+                debugDescription: "Value \(value) is outside \(rangeDescription) (\(minimum) to \(maximum))"
+            )
+        )
+    }
+
+    var container = encoder.singleValueContainer()
+    try container.encode(value)
 }

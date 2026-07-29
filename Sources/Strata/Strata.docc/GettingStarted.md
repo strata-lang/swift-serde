@@ -12,7 +12,7 @@ Add Strata to your `Package.swift` dependencies:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/strata-lang/strata-swift.git", from: "1.0.0")
+    .package(url: "https://github.com/strata-lang/swift-serde.git", from: "0.1.0")
 ]
 ```
 
@@ -115,19 +115,40 @@ ts.foundationDate // Foundation Date equivalent
 
 ## Using StringCodable
 
-The `StringCodable` wrapper encodes and decodes values as strings, which is useful for maintaining precision with large numbers in JSON:
+The `StringCodable` wrapper encodes and decodes values as strings, which is useful for maintaining precision with large numbers in JSON. Use it as a property wrapper and let Swift synthesize the rest:
 
 ```swift
 import Strata
 
 struct User: Codable {
+    @StringCodable var id: Int64
+    @StringCodable var balance: Double
+}
+
+let user = User(id: 9007199254740993, balance: 1.5)
+String(data: try JSONEncoder().encode(user), encoding: .utf8)
+// {"id":"9007199254740993","balance":"1.5"}
+```
+
+Wrapped properties accept default values too:
+
+```swift
+struct Settings: Codable {
+    @StringCodable var retries: Int64 = 3
+}
+```
+
+If you need finer control — mixing wrapped and unwrapped properties, or applying a wrapper only on decode — write the conformance by hand and use ``Swift/KeyedDecodingContainer/decodeWrapper(_:forKey:)``:
+
+```swift
+struct User: Codable {
     let id: Int64
     let balance: Double
-    
+
     enum CodingKeys: String, CodingKey {
         case id, balance
     }
-    
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         // Decode as string, get typed value
@@ -138,8 +159,8 @@ struct User: Codable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         // Encode as string
-        try container.encodeWrapper(StringCodable(wrappedValue: id), forKey: .id)
-        try container.encodeWrapper(StringCodable(wrappedValue: balance), forKey: .balance)
+        try container.encode(StringCodable(id), forKey: .id)
+        try container.encode(StringCodable(balance), forKey: .balance)
     }
 }
 ```
@@ -168,7 +189,7 @@ struct Transaction: Codable {
 
 - Explore the API documentation for ``CodableWrapper``
 - Learn about ``CodableDictionaryWrapper`` for dynamic key handling
-- See ``KeyedDecodingContainer`` for custom decoding utilities
+- See ``Swift/KeyedDecodingContainer`` for custom decoding utilities
 
 ## Creating Custom Bounded Types
 
@@ -197,20 +218,24 @@ struct Order: Codable {
 The library provides built-in types for JavaScript safe integers:
 
 ```swift
-struct Data: Codable {
+struct Account: Codable {
     @SafeInt var id: Int64           // -(2^53 - 1) to (2^53 - 1)
     @SafeUInt var count: UInt64      // 0 to (2^53 - 1)
 }
 ```
 
-Or use them with the generic wrapper:
+`SafeInt` and `SafeUInt` are standalone wrappers, so there is no bounds type to
+name. Their limits are available as static constants:
 
 ```swift
-struct Data: Codable {
-    @Bounded<SafeInt64> var id: Int64
-    @Bounded<SafeUInt64> var count: UInt64
-}
+SafeInt.minSafeInteger   // -9007199254740991
+SafeInt.maxSafeInteger   //  9007199254740991
+SafeUInt.minSafeInteger  //  0
+SafeUInt.maxSafeInteger  //  9007199254740991
 ```
+
+For any other range, use ``Bounded`` with a ``BoundedCodable`` type of your own,
+as shown above.
 
 ### How Bounded Works
 

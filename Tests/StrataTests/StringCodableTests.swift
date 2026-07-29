@@ -551,3 +551,78 @@ func invalidValueInNestedArray() throws {
         _ = try JSONDecoder().decode(CollectionTest<[[Int64]], [[StringCodable<Int64>]]>.self, from: jsonData)
     }
 }
+// MARK: - Property Wrapper Usage
+
+/**
+ A struct using `StringCodable` as a property wrapper, relying on synthesized
+ `Codable` conformance rather than a hand-written `init(from:)`/`encode(to:)`.
+
+ This is the usage the `@propertyWrapper` attribute exists to support, and it
+ depends on `StringCodable` declaring `init(wrappedValue:)`.
+ */
+fileprivate struct WrappedUser: Codable, Equatable {
+    @StringCodable var id: Int64
+    @StringCodable var balance: Double
+}
+
+/// A struct assigning default values to wrapped properties, which the compiler
+/// only permits when `init(wrappedValue:)` exists.
+fileprivate struct WrappedDefaults: Codable, Equatable {
+    @StringCodable var id: Int64 = 7
+    @StringCodable var count: UInt64 = 0
+}
+
+@Test("Property wrapper memberwise init accepts unwrapped values")
+func propertyWrapperTakesRawValues() throws {
+    let user = WrappedUser(id: 9007199254740993, balance: 1.5)
+    #expect(user.id == 9007199254740993)
+    #expect(user.balance == 1.5)
+}
+
+@Test("Property wrapper encodes as strings")
+func propertyWrapperEncodesAsStrings() throws {
+    let data = try JSONEncoder().encode(WrappedUser(id: 9007199254740993, balance: 1.5))
+    let object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    #expect(object["id"] as? String == "9007199254740993")
+    #expect(object["balance"] as? String == "1.5")
+}
+
+@Test("Property wrapper decodes from strings")
+func propertyWrapperDecodesFromStrings() throws {
+    let json = #"{"id":"9007199254740993","balance":"1.5"}"#.data(using: .utf8)!
+    let user = try JSONDecoder().decode(WrappedUser.self, from: json)
+    #expect(user.id == 9007199254740993)
+    #expect(user.balance == 1.5)
+}
+
+@Test("Property wrapper round-trips")
+func propertyWrapperRoundTrips() throws {
+    let original = WrappedUser(id: -9007199254740993, balance: 3.25)
+    let decoded = try JSONDecoder().decode(WrappedUser.self, from: try JSONEncoder().encode(original))
+    #expect(decoded == original)
+}
+
+@Test("Property wrapper supports default values")
+func propertyWrapperSupportsDefaults() throws {
+    let defaults = WrappedDefaults()
+    #expect(defaults.id == 7)
+    #expect(defaults.count == 0)
+
+    let data = try JSONEncoder().encode(defaults)
+    let object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    #expect(object["id"] as? String == "7")
+    #expect(object["count"] as? String == "0")
+}
+
+@Test("Labeled and unlabeled initializers are equivalent")
+func labeledAndUnlabeledInitsAgree() throws {
+    #expect(StringCodable(wrappedValue: Int64(42)) == StringCodable(Int64(42)))
+    #expect(StringCodable(wrappedValue: Int64(42)).wrappedValue == 42)
+}
+
+@Test("Failable initializer still returns nil for a nil value")
+func failableInitStillReturnsNil() throws {
+    let absent: Int64? = nil
+    #expect(StringCodable(absent) == nil)
+    #expect(StringCodable(Int64?(5))?.wrappedValue == 5)
+}

@@ -11,11 +11,24 @@
 @propertyWrapper
 public struct StringCodable<T>: Codable, Equatable, Hashable where T: LosslessStringConvertible & Codable & Hashable & Equatable {
     public var wrappedValue: T
-    
+
+    /**
+     Initializes a StringCodable wrapper with a value.
+
+     This is the initializer the `@propertyWrapper` machinery looks for. Without
+     it, `@StringCodable var id: Int64` cannot be assigned a default value and
+     the synthesized memberwise initializer takes a `StringCodable<Int64>`
+     rather than an `Int64`.
+     */
+    public init(wrappedValue: T) {
+        self.wrappedValue = wrappedValue
+    }
+
+    /// Convenience initializer without the `wrappedValue` label.
     public init(_ wrappedValue: T) {
         self.wrappedValue = wrappedValue
     }
-    
+
     public init?(_ wrappedValue: T?) {
         guard let wrappedValue = wrappedValue else {
             return nil

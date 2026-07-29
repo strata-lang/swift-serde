@@ -269,3 +269,45 @@ func constantsVerifyJavaScriptSafeIntegerValues() {
     #expect(SafeInt.maxSafeInteger == 9007199254740991)  // 2^53 - 1
     #expect(SafeInt.minSafeInteger == -9007199254740991) // -(2^53 - 1)
 }
+
+// MARK: - Custom Bounds
+
+/// A bound unrelated to JavaScript's safe integer range, used to check that
+/// `Bounded` reports the range it was actually given.
+fileprivate struct Percentage: BoundedCodable {
+    typealias Value = Double
+    static let minimum: Double = 0.0
+    static let maximum: Double = 100.0
+}
+
+fileprivate struct Product: Codable {
+    @Bounded<Percentage> var discount: Double
+}
+
+@Test("Custom bounds report their own range, not JavaScript's")
+func customBoundsReportTheirOwnRange() throws {
+    let json = #"{"discount":150.0}"#.data(using: .utf8)!
+
+    expectThrowsDataCorruptedError(
+        "Value 150.0 is outside the allowed range (0.0 to 100.0)",
+        at: "/discount"
+    ) {
+        _ = try JSONDecoder().decode(Product.self, from: json)
+    }
+}
+
+@Test("Custom bounds accept in-range values")
+func customBoundsAcceptInRangeValues() throws {
+    let decoded = try JSONDecoder().decode(Product.self, from: #"{"discount":42.5}"#.data(using: .utf8)!)
+    #expect(decoded.discount == 42.5)
+
+    let encoded = try JSONEncoder().encode(decoded)
+    #expect(String(data: encoded, encoding: .utf8) == #"{"discount":42.5}"#)
+}
+
+@Test("SafeInt and SafeUInt are usable as CodableWrapper")
+func safeIntegersAreCodableWrappers() throws {
+    #expect(SafeInt(42).unwrap() == 42)
+    #expect(SafeUInt(42).unwrap() == 42)
+    #expect(SafeInt(wrappedValue: 7) == SafeInt(7))
+}

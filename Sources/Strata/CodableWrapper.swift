@@ -19,7 +19,11 @@
  ```swift
  struct MyData: Codable {
      let id: Int64
-     
+
+     enum CodingKeys: String, CodingKey {
+         case id
+     }
+
      init(from decoder: Decoder) throws {
          let container = try decoder.container(keyedBy: CodingKeys.self)
          // Decode using StringCodable wrapper and automatically unwrap
