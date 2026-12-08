@@ -141,7 +141,7 @@ struct Transaction: Codable {
 - **`GregorianDate`** - RFC 3339 date (`YYYY-MM-DD`) with no time or timezone
 - **`Time`** - RFC 3339 time (`HH:MM:SS[.frac](Z|±HH:MM)`) with timezone offset
 - **`Timestamp`** - An instant as Unix epoch seconds + nanoseconds (protobuf-compatible); `Codable` as RFC 3339 in UTC
-- **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.always(digits:)`)
+- **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.ifNeededInGroupsOfThree`, `.always(digits:)`)
 
 ### Wrapper Types
 
