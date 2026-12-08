@@ -78,11 +78,25 @@ public struct DateTimeOffset: Sendable {
         ))
     }
 
-    /// The time portion as a `Time`.
+    /// The time-of-day portion, as read on the clock at this value's offset.
+    ///
+    /// Second 60 (a leap second) is clamped to 59, because ``Time`` has none.
     public var time: Time {
         Time(validated: Time.Components(
-            hour: hour, minute: minute, second: second,
-            nanosecond: nanosecond, offsetSeconds: offsetSeconds
+            hour: hour, minute: minute, second: min(second, 59),
+            nanosecond: nanosecond
+        ))
+    }
+
+    /// The date and time of day without the offset, as read on the clock at
+    /// this value's offset.
+    ///
+    /// Second 60 (a leap second) is clamped to 59, because ``DateTime`` has none.
+    public var dateTime: DateTime {
+        DateTime(validated: DateTime.Components(
+            year: year, month: month, day: day,
+            hour: hour, minute: minute, second: min(second, 59),
+            nanosecond: nanosecond
         ))
     }
 

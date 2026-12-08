@@ -46,7 +46,7 @@ Then add it to your target:
 
 ### Date & Time
 
-Strata provides RFC 3339 date and time types that are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, `Time`, and `Timestamp` also conform to `Codable`, encoding as RFC 3339 strings. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
+Strata provides RFC 3339 date and time types that are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `DateTime`, `GregorianDate`, `Time`, and `Timestamp` also conform to `Codable`, encoding as RFC 3339 strings. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
 
 ```swift
 import Strata
@@ -57,9 +57,10 @@ dt.year           // 2024
 dt.offsetSeconds  // 19800
 dt.foundationDate // Foundation Date at 2024-01-15T09:00:00Z
 
-// Date-only and time-only
+// Date-only, time-only, and date-time without an offset
 let date = try GregorianDate("2024-01-15")
-let time = try Time("14:30:00.123Z")
+let time = try Time("14:30:00.123")
+let startsAt = try DateTime("2027-03-14T09:00:00")
 
 // Use directly in Codable structs
 struct Event: Codable {
@@ -138,8 +139,9 @@ struct Transaction: Codable {
 ### Date & Time
 
 - **`DateTimeOffset`** - RFC 3339 date-time with timezone offset and nanosecond precision
+- **`DateTime`** - Date and time of day (`YYYY-MM-DDTHH:MM:SS[.frac]`) with no offset or zone
 - **`GregorianDate`** - RFC 3339 date (`YYYY-MM-DD`) with no time or timezone
-- **`Time`** - RFC 3339 time (`HH:MM:SS[.frac](Z|±HH:MM)`) with timezone offset
+- **`Time`** - Time of day (`HH:MM:SS[.frac]`) with no date or offset
 - **`Timestamp`** - An instant as Unix epoch seconds + nanoseconds (protobuf-compatible); `Codable` as RFC 3339 in UTC
 - **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.ifNeededInGroupsOfThree`, `.always(digits:)`)
 

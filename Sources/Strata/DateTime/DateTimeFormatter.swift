@@ -162,7 +162,33 @@ extension RFC3339Parser {
         return stringFromBuffer(buf, count: 10)
     }
 
-    /// Formats a `Time.Components` value to `HH:MM:SS[.frac](Z|±HH:MM)`.
+    /// Formats a `DateTime.Components` value to `YYYY-MM-DDTHH:MM:SS[.frac]`.
+    static func formatOffsetFreeDateTime(
+        _ c: DateTime.Components,
+        fractional: FractionalSecondsPolicy = .ifNeeded
+    ) -> String {
+        let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: maxDateTimeLen)
+        defer { buf.deallocate() }
+
+        write4(buf, 0, c.year)
+        buf[4] = 0x2D // '-'
+        write2(buf, 5, c.month)
+        buf[7] = 0x2D // '-'
+        write2(buf, 8, c.day)
+        buf[10] = 0x54 // 'T'
+        write2(buf, 11, c.hour)
+        buf[13] = 0x3A // ':'
+        write2(buf, 14, c.minute)
+        buf[16] = 0x3A // ':'
+        write2(buf, 17, c.second)
+
+        var pos = 19
+        pos += writeFractional(buf, pos, c.nanosecond, fractional)
+
+        return stringFromBuffer(buf, count: pos)
+    }
+
+    /// Formats a `Time.Components` value to `HH:MM:SS[.frac]`.
     static func formatTime(
         _ c: Time.Components,
         fractional: FractionalSecondsPolicy = .ifNeeded
@@ -178,7 +204,6 @@ extension RFC3339Parser {
 
         var pos = 8
         pos += writeFractional(buf, pos, c.nanosecond, fractional)
-        pos += writeOffset(buf, pos, c.offsetSeconds)
 
         return stringFromBuffer(buf, count: pos)
     }

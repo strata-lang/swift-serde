@@ -3,7 +3,7 @@ import XCTest
 
 // MARK: - DateTimeOffset Tests
 
-final class DateTimeTests: XCTestCase {
+final class DateTimeOffsetTests: XCTestCase {
 
     // MARK: - Parsing
 
@@ -324,9 +324,20 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(time.nanosecond, 123_000_000)
     }
 
-    func testTimePortionPreservesOffset() throws {
+    func testTimePortionIsTheClockReadingAtTheOffset() throws {
         let dt = try DateTimeOffset("2024-06-15T14:30:00+05:30")
-        XCTAssertEqual(dt.time.offsetSeconds, 19800)
+        XCTAssertEqual(dt.time, try Time("14:30:00"))
+    }
+
+    func testDateTimePortionDropsTheOffset() throws {
+        let dt = try DateTimeOffset("2024-06-15T14:30:00.5+05:30")
+        XCTAssertEqual(dt.dateTime, try DateTime("2024-06-15T14:30:00.5"))
+    }
+
+    func testLeapSecondClampsInTimeAndDateTimePortions() throws {
+        let dt = try DateTimeOffset("2016-12-31T23:59:60Z")
+        XCTAssertEqual(dt.time.second, 59)
+        XCTAssertEqual(dt.dateTime.second, 59)
     }
 
     // MARK: - CustomStringConvertible
@@ -898,240 +909,6 @@ final class GregorianDateTests: XCTestCase {
     }
 }
 
-// MARK: - Time Tests
-
-final class TimeTests: XCTestCase {
-
-    func testParsing() throws {
-        let t = try Time("08:30:00Z")
-        XCTAssertEqual(t.hour, 8)
-        XCTAssertEqual(t.minute, 30)
-        XCTAssertEqual(t.second, 0)
-        XCTAssertEqual(t.nanosecond, 0)
-        XCTAssertEqual(t.offsetSeconds, 0)
-    }
-
-    func testComponentInit() throws {
-        let t = try Time(hour: 14, minute: 30, second: 0)
-        XCTAssertEqual(t.hour, 14)
-        XCTAssertEqual(t.minute, 30)
-        XCTAssertEqual(t.second, 0)
-        XCTAssertEqual(t.nanosecond, 0)
-        XCTAssertEqual(t.offsetSeconds, 0)
-    }
-
-    func testComponentInitWithNanosAndOffset() throws {
-        let t = try Time(
-            hour: 14, minute: 30, second: 0,
-            nanosecond: 123_000_000, offsetSeconds: 3600
-        )
-        XCTAssertEqual(t.nanosecond, 123_000_000)
-        XCTAssertEqual(t.offsetSeconds, 3600)
-    }
-
-    func testComponentInitInvalidHour() {
-        XCTAssertThrowsError(try Time(hour: 25, minute: 0, second: 0))
-    }
-
-    func testComponentInitNegativeHour() {
-        XCTAssertThrowsError(try Time(hour: -1, minute: 0, second: 0))
-    }
-
-    func testComponentInitInvalidMinute() {
-        XCTAssertThrowsError(try Time(hour: 0, minute: 60, second: 0))
-    }
-
-    func testComponentInitInvalidSecond() {
-        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 61))
-    }
-
-    func testComponentInitLeapSecond() throws {
-        let t = try Time(hour: 23, minute: 59, second: 60)
-        XCTAssertEqual(t.second, 60)
-    }
-
-    func testComponentInitNegativeNanosecond() {
-        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 0, nanosecond: -1))
-    }
-
-    func testComponentInitNanosecondTooLarge() {
-        XCTAssertThrowsError(try Time(hour: 0, minute: 0, second: 0, nanosecond: 1_000_000_000))
-    }
-
-    func testWithFractional() throws {
-        let t = try Time("14:30:00.123456Z")
-        XCTAssertEqual(t.nanosecond, 123_456_000)
-    }
-
-    func testWithOffset() throws {
-        let t = try Time("23:59:59+05:30")
-        XCTAssertEqual(t.offsetSeconds, 5 * 3600 + 30 * 60)
-    }
-
-    func testWithNegativeOffset() throws {
-        let t = try Time("08:00:00-03:30")
-        XCTAssertEqual(t.offsetSeconds, -(3 * 3600 + 30 * 60))
-    }
-
-    func testMidnight() throws {
-        let t = try Time("00:00:00Z")
-        XCTAssertEqual(t.hour, 0)
-        XCTAssertEqual(t.minute, 0)
-        XCTAssertEqual(t.second, 0)
-    }
-
-    func testLeapSecond() throws {
-        XCTAssertEqual(try Time("23:59:60Z").second, 60)
-    }
-
-    func testEndOfDay() throws {
-        let t = try Time("23:59:59Z")
-        XCTAssertEqual(t.hour, 23)
-        XCTAssertEqual(t.minute, 59)
-        XCTAssertEqual(t.second, 59)
-    }
-
-    // MARK: - CustomStringConvertible
-
-    func testDescription() throws {
-        XCTAssertEqual(try Time("08:30:00Z").description, "08:30:00Z")
-    }
-
-    func testDescriptionWithFractional() throws {
-        XCTAssertEqual(try Time("14:30:00.123456Z").description, "14:30:00.123456Z")
-    }
-
-    func testDescriptionWithOffset() throws {
-        XCTAssertEqual(try Time("23:59:59+05:30").description, "23:59:59+05:30")
-    }
-
-    func testDescriptionWithNegativeOffset() throws {
-        XCTAssertEqual(try Time("08:00:00-03:30").description, "08:00:00-03:30")
-    }
-
-    // MARK: - Comparable
-
-    func testSortable() throws {
-        let c = try Time("23:59:59Z")
-        let a = try Time("00:00:00Z")
-        let b = try Time("12:00:00Z")
-        XCTAssertEqual([c, a, b].sorted(), [a, b, c])
-    }
-
-    func testComparableAcrossOffsets() throws {
-        // 12:00:00+05:30 (06:30 UTC) < 08:00:00Z (08:00 UTC)
-        let india = try Time("12:00:00+05:30")
-        let utc = try Time("08:00:00Z")
-        XCTAssertTrue(india < utc)
-    }
-
-    func testComparableSameInstantDifferentOffset() throws {
-        // 05:30:00+05:30 and 00:00:00Z are the same instant
-        let a = try Time("05:30:00+05:30")
-        let b = try Time("00:00:00Z")
-        XCTAssertNotEqual(a, b)
-        XCTAssertTrue(a.isSameInstant(as: b))
-        // Tiebreaker: offset 0 < 19800, so b sorts before a
-        XCTAssertTrue(b < a)
-    }
-
-    func testIsSameInstantTime() throws {
-        let a = try Time("08:30:00Z")
-        let b = try Time("08:30:00Z")
-        XCTAssertTrue(a.isSameInstant(as: b))
-    }
-
-    func testIsSameInstantTimeDifferentTimes() throws {
-        let a = try Time("08:30:00Z")
-        let b = try Time("09:30:00Z")
-        XCTAssertFalse(a.isSameInstant(as: b))
-    }
-
-    // MARK: - Hashable
-
-    func testHashable() throws {
-        let a = try Time("08:30:00Z")
-        let b = try Time("08:30:00Z")
-        XCTAssertEqual(Set([a, b]).count, 1)
-    }
-
-    func testHashableDifferentValues() throws {
-        let a = try Time("08:30:00Z")
-        let b = try Time("08:31:00Z")
-        XCTAssertEqual(Set([a, b]).count, 2)
-    }
-
-    // MARK: - Codable
-
-    func testCodableRoundTrip() throws {
-        let original = try Time("14:30:00.123Z")
-        let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Time.self, from: data)
-        XCTAssertEqual(original, decoded)
-    }
-
-    func testCodableInStruct() throws {
-        struct Schedule: Codable, Equatable {
-            let event: String
-            let time: Time
-        }
-        let json = #"{"event":"standup","time":"09:00:00Z"}"#
-        let s = try JSONDecoder().decode(Schedule.self, from: json.data(using: .utf8)!)
-        XCTAssertEqual(s.time.hour, 9)
-    }
-
-    func testDecodingInvalid() {
-        let json = #""not-a-time""#
-        XCTAssertThrowsError(
-            try JSONDecoder().decode(Time.self, from: json.data(using: .utf8)!)
-        )
-    }
-
-    func testCodableWithOffset() throws {
-        let original = try Time("14:30:00+05:30")
-        let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Time.self, from: data)
-        XCTAssertEqual(decoded.offsetSeconds, 19800)
-        XCTAssertEqual(original, decoded)
-    }
-
-    // MARK: - String Round-Trip
-
-    func testStringRoundTrip() throws {
-        for input in ["08:30:00Z", "14:30:00.123456Z", "23:59:59+05:30", "00:00:00-08:00"] {
-            let t = try Time(input)
-            let reparsed = try Time(t.description)
-            XCTAssertEqual(t, reparsed, "Round-trip failed for: \(input)")
-        }
-    }
-
-    // MARK: - Invalid Inputs
-
-    func testMissingOffset() {
-        XCTAssertThrowsError(try Time("08:30:00"))
-    }
-
-    func testInvalidHour() {
-        XCTAssertThrowsError(try Time("25:00:00Z"))
-    }
-
-    func testInvalidMinute() {
-        XCTAssertThrowsError(try Time("08:60:00Z"))
-    }
-
-    func testInvalidSecond() {
-        XCTAssertThrowsError(try Time("08:30:61Z"))
-    }
-
-    func testEmptyString() {
-        XCTAssertThrowsError(try Time(""))
-    }
-
-    func testTrailingGarbage() {
-        XCTAssertThrowsError(try Time("08:30:00Zfoo"))
-    }
-}
-
 // MARK: - Timestamp Tests
 
 final class TimestampTests: XCTestCase {
@@ -1289,12 +1066,9 @@ final class FractionalSecondsPolicyTests: XCTestCase {
     }
 
     func testNeverPolicyTime() throws {
-        let c = Time.Components(
-            hour: 8, minute: 30, second: 0,
-            nanosecond: 123_456_789, offsetSeconds: 0
-        )
+        let c = Time.Components(hour: 8, minute: 30, second: 0, nanosecond: 123_456_789)
         let result = RFC3339Parser.formatTime(c, fractional: .never)
-        XCTAssertEqual(result, "08:30:00Z")
+        XCTAssertEqual(result, "08:30:00")
     }
 
     func testIfNeededPolicyWithZeroNanos() throws {
@@ -1412,27 +1186,21 @@ final class FractionalSecondsPolicyTests: XCTestCase {
     // MARK: - Time Formatting Policies
 
     func testTimeAlwaysPolicy() throws {
-        let c = Time.Components(
-            hour: 14, minute: 30, second: 0,
-            nanosecond: 0, offsetSeconds: 0
-        )
+        let c = Time.Components(hour: 14, minute: 30, second: 0, nanosecond: 0)
         let result = RFC3339Parser.formatTime(c, fractional: .always(digits: 3))
-        XCTAssertEqual(result, "14:30:00.000Z")
+        XCTAssertEqual(result, "14:30:00.000")
     }
 
     func testTimeIfNeeded() throws {
-        let c = Time.Components(
-            hour: 14, minute: 30, second: 0,
-            nanosecond: 100_000_000, offsetSeconds: 0
-        )
+        let c = Time.Components(hour: 14, minute: 30, second: 0, nanosecond: 100_000_000)
         let result = RFC3339Parser.formatTime(c, fractional: .ifNeeded)
-        XCTAssertEqual(result, "14:30:00.1Z")
+        XCTAssertEqual(result, "14:30:00.1")
     }
 }
 
 // MARK: - DateTimeOffset.Components Tests
 
-final class DateTimeComponentsTests: XCTestCase {
+final class DateTimeOffsetComponentsTests: XCTestCase {
 
     func testTimestampComputation() {
         let c = DateTimeOffset.Components(

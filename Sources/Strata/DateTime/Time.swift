@@ -1,14 +1,17 @@
 import Foundation
 
-/// An RFC 3339 full-time (`HH:MM:SS[.frac](Z|±HH:MM)`).
+/// A time of day with no date and no offset (`HH:MM:SS[.frac]`), to nanoseconds.
 ///
-/// Represents a time-of-day with optional fractional seconds and a required timezone offset.
+/// This is RFC 3339's `partial-time`: a wall-clock reading, such as the hour a
+/// shop opens. The string form rejects a trailing `Z` or offset, so a value
+/// written with one fails to parse instead of losing it, and rejects second 60,
+/// because a wall-clock reading has no leap second.
 ///
 /// ```swift
-/// let time = try Time("14:30:00.123Z")
+/// let time = try Time("14:30:00.123")
 /// time.hour       // 14
 /// time.nanosecond // 123_000_000
-/// print(time)     // "14:30:00.123Z"
+/// print(time)     // "14:30:00.123"
 /// ```
 public struct Time: Sendable {
     public let components: Components
@@ -17,22 +20,18 @@ public struct Time: Sendable {
     public var minute: Int { components.minute }
     public var second: Int { components.second }
     public var nanosecond: Int { components.nanosecond }
-    public var offsetSeconds: Int { components.offsetSeconds }
 
-    /// Creates a `Time` by parsing an RFC 3339 full-time string.
+    /// Creates a `Time` by parsing `HH:MM:SS[.frac]`.
+    ///
+    /// - Throws: ``DateTimeParseError`` if the string is malformed, carries an
+    ///   offset, or names an out-of-range field (including second 60).
     public init(_ string: String) throws {
         self.components = try RFC3339Parser.parseTimeOnly(string)
     }
 
     /// Creates a `Time` from individual components.
-    public init(
-        hour: Int, minute: Int, second: Int,
-        nanosecond: Int = 0, offsetSeconds: Int = 0
-    ) throws {
-        let c = Components(
-            hour: hour, minute: minute, second: second,
-            nanosecond: nanosecond, offsetSeconds: offsetSeconds
-        )
+    public init(hour: Int, minute: Int, second: Int, nanosecond: Int = 0) throws {
+        let c = Components(hour: hour, minute: minute, second: second, nanosecond: nanosecond)
         try RFC3339Validator.validateTimeComponents(c)
         self.components = c
     }
@@ -40,15 +39,6 @@ public struct Time: Sendable {
     /// Creates a `Time` from pre-validated components.
     internal init(validated components: Components) {
         self.components = components
-    }
-
-    /// Returns `true` if both values represent the same time-of-day in UTC,
-    /// regardless of their UTC offsets.
-    ///
-    /// Unlike `==`, which requires all components (including offset) to match,
-    /// this method compares only the UTC-normalized time.
-    public func isSameInstant(as other: Time) -> Bool {
-        components.utcTimestamp == other.components.utcTimestamp
     }
 }
 
@@ -85,7 +75,7 @@ extension Time: Codable {
         } catch {
             throw DecodingError.dataCorruptedError(
                 in: container,
-                debugDescription: "Invalid RFC 3339 time: \(string)"
+                debugDescription: "Invalid time of day: \(string)"
             )
         }
     }

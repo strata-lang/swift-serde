@@ -23,6 +23,7 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 ### Date & Time
 
 - ``DateTimeOffset``
+- ``DateTime``
 - ``GregorianDate``
 - ``Time``
 - ``Timestamp``
