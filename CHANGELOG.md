@@ -21,12 +21,17 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   offset.
 - **`DateTimeParseError.offsetNotAllowed`** reports a `Z` or offset on a
   `Time` or `DateTime`.
+- **`FractionalSecondsPolicy.ifNeededInGroupsOfThree`** writes 0, 3, 6, or 9
+  fractional digits, the fewest that hold the value exactly, as ProtoJSON
+  does. `Timestamp.rfc3339String(fractional:)` takes it when output must
+  match protobuf's.
 - **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
   UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
   `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
   `Z` and only the fractional digits the value needs, as `DateTimeOffset`
   does. `Timestamp`
-  also gains `init(_:)` from a string, `description` and `rfc3339String`,
+  also gains `init(_:)` from a string, `description`,
+  `rfc3339String(fractional:)`,
   and `rfc3339Min`/`rfc3339Max`. An instant outside years 0000–9999 fails to
   decode or encode, because RFC 3339 cannot write it.
 

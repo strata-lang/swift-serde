@@ -8,6 +8,12 @@ public enum FractionalSecondsPolicy: Sendable, Equatable {
     case ifNeeded
     /// Always include exactly `digits` fractional digits (clamped 1-9). Truncates, does not round.
     case always(digits: Int)
+    /// Include 0, 3, 6, or 9 fractional digits: the fewest that hold the value exactly.
+    ///
+    /// This is the ProtoJSON rule for `google.protobuf.Timestamp`: `.5` is
+    /// written `.500`, and `.000001` stays `.000001`. Pass it to
+    /// ``Timestamp/rfc3339String(fractional:)`` to match protobuf output.
+    case ifNeededInGroupsOfThree
 }
 
 // MARK: - Fast byte-buffer formatter
@@ -69,6 +75,18 @@ private func writeFractional(
         while n % 10 == 0 {
             n /= 10
             count -= 1
+        }
+        return writeFractionDigits(buf, pos, nanos, count)
+
+    case .ifNeededInGroupsOfThree:
+        guard nanos > 0 else { return 0 }
+        let count: Int
+        if nanos % 1_000_000 == 0 {
+            count = 3
+        } else if nanos % 1_000 == 0 {
+            count = 6
+        } else {
+            count = 9
         }
         return writeFractionDigits(buf, pos, nanos, count)
 

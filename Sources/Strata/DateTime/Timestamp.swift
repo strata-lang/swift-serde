@@ -92,15 +92,18 @@ extension Timestamp {
     /// The latest instant RFC 3339 can write: `9999-12-31T23:59:59.999999999Z`.
     public static let rfc3339Max = Timestamp(seconds: 253_402_300_799, nanoseconds: 999_999_999)
 
-    /// The RFC 3339 form in UTC, with `Z` and only the fractional digits the value needs.
+    /// The RFC 3339 form in UTC, with `Z`.
     ///
-    /// Returns `nil` when the instant falls outside years 0000–9999, which
-    /// RFC 3339 cannot write.
-    public var rfc3339String: String? {
+    /// - Parameter fractional: How many fractional digits to write. The
+    ///   default writes only the digits the value needs, as encoding does;
+    ///   ``FractionalSecondsPolicy/ifNeededInGroupsOfThree`` matches ProtoJSON.
+    /// - Returns: `nil` when the instant falls outside years 0000–9999, which
+    ///   RFC 3339 cannot write.
+    public func rfc3339String(fractional: FractionalSecondsPolicy = .ifNeeded) -> String? {
         guard (Timestamp.rfc3339Min...Timestamp.rfc3339Max).contains(self) else { return nil }
         return RFC3339Parser.formatDateTime(
             RFC3339Parser.timestampToComponents(self),
-            fractional: .ifNeeded
+            fractional: fractional
         )
     }
 }
@@ -109,7 +112,7 @@ extension Timestamp: CustomStringConvertible {
     /// The RFC 3339 form in UTC, or `Timestamp(seconds:nanoseconds:)` for an
     /// instant outside years 0000–9999.
     public var description: String {
-        rfc3339String ?? "Timestamp(seconds: \(seconds), nanoseconds: \(nanoseconds))"
+        rfc3339String() ?? "Timestamp(seconds: \(seconds), nanoseconds: \(nanoseconds))"
     }
 }
 
@@ -128,7 +131,7 @@ extension Timestamp: Codable {
     }
 
     public func encode(to encoder: Encoder) throws {
-        guard let string = rfc3339String else {
+        guard let string = rfc3339String() else {
             throw EncodingError.invalidValue(
                 self,
                 EncodingError.Context(

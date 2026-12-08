@@ -1381,7 +1381,7 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     func testOutOfRangeHasNoRFC3339String() {
         let ts = Timestamp(seconds: Timestamp.rfc3339Max.seconds + 1, nanoseconds: 0)
-        XCTAssertNil(ts.rfc3339String)
+        XCTAssertNil(ts.rfc3339String())
         XCTAssertEqual(ts.description, "Timestamp(seconds: 253402300800, nanoseconds: 0)")
     }
 
@@ -1412,5 +1412,40 @@ final class TimestampRFC3339Tests: XCTestCase {
     func testEncodeOutOfRangeThrows() {
         let ts = Timestamp(seconds: Timestamp.rfc3339Min.seconds - 1, nanoseconds: 0)
         XCTAssertThrowsError(try encode(ts))
+    }
+
+    // MARK: Fraction policy
+
+    func testRFC3339StringWithGroupsOfThree() {
+        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000)
+        XCTAssertEqual(ts.rfc3339String(), "2024-01-15T00:00:00.5Z")
+        XCTAssertEqual(
+            ts.rfc3339String(fractional: .ifNeededInGroupsOfThree),
+            "2024-01-15T00:00:00.500Z"
+        )
+    }
+
+    func testGroupsOfThreePolicy() {
+        let base = DateTimeOffset.Components(
+            year: 2024, month: 1, day: 15, hour: 0, minute: 0, second: 0
+        )
+        let cases: [(Int, String)] = [
+            (0, ""),
+            (100_000_000, ".100"),
+            (123_000_000, ".123"),
+            (123_400_000, ".123400"),
+            (123_456_000, ".123456"),
+            (123_456_700, ".123456700"),
+            (1, ".000000001"),
+        ]
+        for (nanos, fraction) in cases {
+            var c = base
+            c.nanosecond = nanos
+            XCTAssertEqual(
+                RFC3339Parser.formatDateTime(c, fractional: .ifNeededInGroupsOfThree),
+                "2024-01-15T00:00:00\(fraction)Z",
+                "nanos \(nanos)"
+            )
+        }
     }
 }
