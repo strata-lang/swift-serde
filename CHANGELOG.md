@@ -10,6 +10,18 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ## [Unreleased]
 
+### Added
+
+- **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
+  UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
+  `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
+  `Z` and 0, 3, 6, or 9 fractional digits, as ProtoJSON does. `Timestamp`
+  also gains `init(_:)` from a string, `description` and `rfc3339String`,
+  and `rfc3339Min`/`rfc3339Max`. An instant outside years 0000–9999 fails to
+  decode or encode, because RFC 3339 cannot write it.
+- **`FractionalSecondsPolicy.ifNeededInGroupsOfThree`** writes 0, 3, 6, or 9
+  fractional digits: the fewest that hold the value exactly.
+
 ### Changed
 
 - **`DateTime` is renamed `DateTimeOffset`.** The type holds a date, a time

@@ -1497,3 +1497,178 @@ final class DateTimeComponentsTests: XCTestCase {
         XCTAssertEqual(c.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
     }
 }
+
+// MARK: - Timestamp RFC 3339 Tests
+
+final class TimestampRFC3339Tests: XCTestCase {
+
+    private func encode(_ ts: Timestamp) throws -> String {
+        let data = try JSONEncoder().encode([ts])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func decode(_ json: String) throws -> Timestamp {
+        try JSONDecoder().decode([Timestamp].self, from: Data(json.utf8))[0]
+    }
+
+    // MARK: Parsing
+
+    func testParseUTC() throws {
+        let ts = try Timestamp("2024-01-15T00:00:00Z")
+        XCTAssertEqual(ts, Timestamp(seconds: 1_705_276_800, nanoseconds: 0))
+    }
+
+    func testParseAppliesOffset() throws {
+        XCTAssertEqual(
+            try Timestamp("2024-06-15T08:00:00+02:00"),
+            try Timestamp("2024-06-15T06:00:00Z")
+        )
+    }
+
+    func testParseNegativeOffset() throws {
+        XCTAssertEqual(
+            try Timestamp("2024-06-14T22:00:00-08:00"),
+            try Timestamp("2024-06-15T06:00:00Z")
+        )
+    }
+
+    func testParseKeepsNanoseconds() throws {
+        let ts = try Timestamp("2024-01-15T00:00:00.123456789Z")
+        XCTAssertEqual(ts.nanoseconds, 123_456_789)
+    }
+
+    func testParseLeapSecondMapsToNextMinute() throws {
+        XCTAssertEqual(
+            try Timestamp("2016-12-31T23:59:60Z"),
+            try Timestamp("2017-01-01T00:00:00Z")
+        )
+    }
+
+    func testParseRejectsMissingOffset() {
+        XCTAssertThrowsError(try Timestamp("2024-01-15T00:00:00"))
+    }
+
+    func testParseRejectsDateOnly() {
+        XCTAssertThrowsError(try Timestamp("2024-01-15"))
+    }
+
+    func testParseRejectsInstantBeforeYearZero() {
+        // Year 0000 locally, but year -1 in UTC.
+        XCTAssertThrowsError(try Timestamp("0000-01-01T00:30:00+01:00"))
+    }
+
+    func testParseRejectsInstantAfterYear9999() {
+        // Year 9999 locally, but year 10000 in UTC.
+        XCTAssertThrowsError(try Timestamp("9999-12-31T23:30:00-01:00"))
+    }
+
+    func testParseAcceptsRangeEnds() throws {
+        XCTAssertEqual(try Timestamp("0000-01-01T00:00:00Z"), Timestamp.rfc3339Min)
+        XCTAssertEqual(try Timestamp("9999-12-31T23:59:59.999999999Z"), Timestamp.rfc3339Max)
+    }
+
+    // MARK: Formatting
+
+    func testDescriptionWholeSeconds() {
+        XCTAssertEqual(
+            Timestamp(seconds: 1_705_276_800, nanoseconds: 0).description,
+            "2024-01-15T00:00:00Z"
+        )
+    }
+
+    func testDescriptionMilliseconds() {
+        XCTAssertEqual(
+            Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000).description,
+            "2024-01-15T00:00:00.500Z"
+        )
+    }
+
+    func testDescriptionMicroseconds() {
+        XCTAssertEqual(
+            Timestamp(seconds: 1_705_276_800, nanoseconds: 1_000).description,
+            "2024-01-15T00:00:00.000001Z"
+        )
+    }
+
+    func testDescriptionNanoseconds() {
+        XCTAssertEqual(
+            Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789).description,
+            "2024-01-15T00:00:00.123456789Z"
+        )
+    }
+
+    func testDescriptionWritesOffsetInputAsUTC() throws {
+        XCTAssertEqual(
+            try Timestamp("2024-06-15T08:00:00.25+02:00").description,
+            "2024-06-15T06:00:00.250Z"
+        )
+    }
+
+    func testDescriptionPreEpoch() {
+        XCTAssertEqual(
+            Timestamp(seconds: -1, nanoseconds: 500_000_000).description,
+            "1969-12-31T23:59:59.500Z"
+        )
+    }
+
+    func testOutOfRangeHasNoRFC3339String() {
+        let ts = Timestamp(seconds: Timestamp.rfc3339Max.seconds + 1, nanoseconds: 0)
+        XCTAssertNil(ts.rfc3339String)
+        XCTAssertEqual(ts.description, "Timestamp(seconds: 253402300800, nanoseconds: 0)")
+    }
+
+    // MARK: Codable
+
+    func testEncode() throws {
+        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 120_000_000)
+        XCTAssertEqual(try encode(ts), #"["2024-01-15T00:00:00.120Z"]"#)
+    }
+
+    func testDecodeWithOffset() throws {
+        XCTAssertEqual(
+            try decode(#"["2024-06-15T08:00:00+02:00"]"#),
+            try Timestamp("2024-06-15T06:00:00Z")
+        )
+    }
+
+    func testRoundTrip() throws {
+        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
+        XCTAssertEqual(try decode(try encode(ts)), ts)
+    }
+
+    func testDecodeInvalidThrows() {
+        XCTAssertThrowsError(try decode(#"["2024-01-15T00:00:00"]"#))
+        XCTAssertThrowsError(try decode(#"[1705276800]"#))
+    }
+
+    func testEncodeOutOfRangeThrows() {
+        let ts = Timestamp(seconds: Timestamp.rfc3339Min.seconds - 1, nanoseconds: 0)
+        XCTAssertThrowsError(try encode(ts))
+    }
+
+    // MARK: Fraction policy
+
+    func testGroupsOfThreePolicy() {
+        let base = DateTimeOffset.Components(
+            year: 2024, month: 1, day: 15, hour: 0, minute: 0, second: 0
+        )
+        let cases: [(Int, String)] = [
+            (0, ""),
+            (100_000_000, ".100"),
+            (123_000_000, ".123"),
+            (123_400_000, ".123400"),
+            (123_456_000, ".123456"),
+            (123_456_700, ".123456700"),
+            (1, ".000000001"),
+        ]
+        for (nanos, fraction) in cases {
+            var c = base
+            c.nanosecond = nanos
+            XCTAssertEqual(
+                RFC3339Parser.formatDateTime(c, fractional: .ifNeededInGroupsOfThree),
+                "2024-01-15T00:00:00\(fraction)Z",
+                "nanos \(nanos)"
+            )
+        }
+    }
+}

@@ -8,6 +8,11 @@ public enum FractionalSecondsPolicy: Sendable, Equatable {
     case ifNeeded
     /// Always include exactly `digits` fractional digits (clamped 1-9). Truncates, does not round.
     case always(digits: Int)
+    /// Include 0, 3, 6, or 9 fractional digits: the fewest that hold the value exactly.
+    ///
+    /// This is the ProtoJSON rule for `google.protobuf.Timestamp`, and the form
+    /// ``Timestamp`` encodes: `.5` is written `.500`, and `.000001` stays `.000001`.
+    case ifNeededInGroupsOfThree
 }
 
 // MARK: - Fast byte-buffer formatter
@@ -32,6 +37,24 @@ private func write4(_ buf: UnsafeMutablePointer<UInt8>, _ pos: Int, _ value: Int
     buf[pos + 3] = UInt8(48 + value % 10)
 }
 
+/// Writes `.` and the leading `count` digits of the 9-digit nanosecond value.
+/// Returns the number of bytes written.
+@inline(__always)
+private func writeFractionDigits(
+    _ buf: UnsafeMutablePointer<UInt8>, _ pos: Int, _ nanos: Int, _ count: Int
+) -> Int {
+    buf[pos] = 0x2E // '.'
+    var n = nanos
+    var divisor = 100_000_000
+    for i in 0..<count {
+        let digit = n / divisor
+        n -= digit * divisor
+        buf[pos + 1 + i] = UInt8(48 + digit)
+        divisor /= 10
+    }
+    return 1 + count // '.' + digits
+}
+
 /// Writes fractional nanoseconds into buf starting at `pos`.
 /// Returns the number of bytes written (0 if nothing written).
 @inline(__always)
@@ -45,30 +68,29 @@ private func writeFractional(
 
     case .ifNeeded:
         guard nanos > 0 else { return 0 }
-        buf[pos] = 0x2E // '.'
-        // Write 9 digits, then find last non-zero
+        // Drop trailing zeros: the fewest digits that hold the value exactly.
+        var count = 9
         var n = nanos
-        let divisors = [100_000_000, 10_000_000, 1_000_000, 100_000, 10_000, 1_000, 100, 10, 1]
-        var lastNonZero = 0
-        for i in 0..<9 {
-            let d = n / divisors[i]
-            n -= d * divisors[i]
-            buf[pos + 1 + i] = UInt8(48 + d)
-            if d != 0 { lastNonZero = i }
+        while n % 10 == 0 {
+            n /= 10
+            count -= 1
         }
-        return 1 + lastNonZero + 1 // '.' + digits
+        return writeFractionDigits(buf, pos, nanos, count)
+
+    case .ifNeededInGroupsOfThree:
+        guard nanos > 0 else { return 0 }
+        let count: Int
+        if nanos % 1_000_000 == 0 {
+            count = 3
+        } else if nanos % 1_000 == 0 {
+            count = 6
+        } else {
+            count = 9
+        }
+        return writeFractionDigits(buf, pos, nanos, count)
 
     case .always(let count):
-        let d = max(1, min(9, count))
-        buf[pos] = 0x2E // '.'
-        var n = nanos
-        let divisors = [100_000_000, 10_000_000, 1_000_000, 100_000, 10_000, 1_000, 100, 10, 1]
-        for i in 0..<d {
-            let digit = n / divisors[i]
-            n -= digit * divisors[i]
-            buf[pos + 1 + i] = UInt8(48 + digit)
-        }
-        return 1 + d // '.' + digits
+        return writeFractionDigits(buf, pos, nanos, max(1, min(9, count)))
     }
 }
 
@@ -173,7 +195,14 @@ extension RFC3339Parser {
 
     /// Converts a Foundation `Date` to `DateTimeOffset.Components` in UTC.
     static func dateToComponents(_ date: Foundation.Date) -> DateTimeOffset.Components {
-        let ts = Timestamp(date)
+        timestampToComponents(Timestamp(date))
+    }
+
+    /// Converts a `Timestamp` to `DateTimeOffset.Components` in UTC.
+    ///
+    /// The year is not range-checked; callers that format the result must
+    /// check it against RFC 3339's `0000...9999` first.
+    static func timestampToComponents(_ ts: Timestamp) -> DateTimeOffset.Components {
         let totalSec = Int(ts.seconds)
 
         var days = totalSec / 86400

@@ -54,6 +54,16 @@ internal enum RFC3339Validator {
         }
     }
 
+    /// Validates that a timestamp falls within years 0000–9999 in UTC.
+    static func validateTimestamp(_ ts: Timestamp) throws {
+        guard ts >= Timestamp.rfc3339Min else {
+            throw DateTimeParseError.invalidValue(field: "year", value: -1)
+        }
+        guard ts <= Timestamp.rfc3339Max else {
+            throw DateTimeParseError.invalidValue(field: "year", value: 10_000)
+        }
+    }
+
     // MARK: - Full Component Validation
 
     /// Validates all fields of an RFC 3339 date-time.
