@@ -49,7 +49,8 @@ internal enum RFC3339Validator {
     /// RFC 3339 offsets are limited to ±23:59 (±86,340 seconds) and are minute-granularity.
     @inline(__always)
     static func validateOffset(_ offsetSeconds: Int) throws {
-        guard abs(offsetSeconds) <= 86_340, offsetSeconds % 60 == 0 else {
+        // A range check, not `abs`, which traps on `Int.min`.
+        guard (-86_340...86_340).contains(offsetSeconds), offsetSeconds % 60 == 0 else {
             throw DateTimeParseError.invalidValue(field: "offset", value: offsetSeconds)
         }
     }
