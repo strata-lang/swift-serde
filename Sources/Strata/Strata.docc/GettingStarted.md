@@ -65,6 +65,20 @@ try DateTime("2027-03-14T09:00:00Z")    // throws DateTimeParseError.offsetNotAl
 try dt.withOffset(seconds: 3600)        // DateTimeOffset 2027-03-14T09:00:00+01:00
 ```
 
+### DateTime
+
+A date and time of day with no offset or zone: a wall-clock reading, such as an appointment at 09:00 in a place the value doesn't name. A trailing `Z` or offset is rejected, so a `DateTimeOffset` string can't be read as a `DateTime` by accident:
+
+```swift
+let dt = try DateTime("2027-03-14T09:00:00")
+dt.date  // GregorianDate 2027-03-14
+dt.time  // Time 09:00:00
+print(dt) // "2027-03-14T09:00:00"
+
+try DateTime("2027-03-14T09:00:00Z")    // throws DateTimeParseError.offsetNotAllowed
+try dt.withOffset(seconds: 3600)        // DateTimeOffset 2027-03-14T09:00:00+01:00
+```
+
 ### GregorianDate
 
 A calendar date with no time or timezone:
