@@ -152,6 +152,8 @@ final class DateTimeTests: XCTestCase {
         XCTAssertEqual(withOffset, try DateTimeOffset("2024-06-15T08:00:00+02:00"))
         XCTAssertEqual(withOffset.dateTime, dt)
         XCTAssertThrowsError(try dt.withOffset(seconds: 30))
+        XCTAssertThrowsError(try dt.withOffset(seconds: .min))
+        XCTAssertThrowsError(try dt.withOffset(seconds: .max))
     }
 
     func testDescription() throws {
