@@ -6,13 +6,13 @@ import Foundation
 /// providing conversion to Foundation `Date` for interoperability.
 ///
 /// ```swift
-/// let dt = try DateTime("2024-01-15T14:30:00+05:30")
+/// let dt = try DateTimeOffset("2024-01-15T14:30:00+05:30")
 /// dt.year           // 2024
 /// dt.offsetSeconds  // 19800
 /// dt.foundationDate // Date at 2024-01-15T09:00:00Z
 /// print(dt)         // "2024-01-15T14:30:00+05:30"
 /// ```
-public struct DateTime: Sendable {
+public struct DateTimeOffset: Sendable {
     public let components: Components
 
     public var year: Int { components.year }
@@ -24,24 +24,24 @@ public struct DateTime: Sendable {
     public var nanosecond: Int { components.nanosecond }
     public var offsetSeconds: Int { components.offsetSeconds }
 
-    /// Creates a `DateTime` by parsing an RFC 3339 date-time string.
+    /// Creates a `DateTimeOffset` by parsing an RFC 3339 date-time string.
     public init(_ string: String) throws {
         self.components = try RFC3339Parser.parseDateTime(string)
     }
 
-    /// Creates a `DateTime` from a Foundation `Date` (represented in UTC).
+    /// Creates a `DateTimeOffset` from a Foundation `Date` (represented in UTC).
     ///
     /// - Precondition: The date must fall within the RFC 3339 representable range (years 0000–9999).
     public init(_ date: Foundation.Date) {
         let c = RFC3339Parser.dateToComponents(date)
         precondition(
             (0...9999).contains(c.year),
-            "DateTime only supports years in 0000...9999 per RFC 3339; got \(c.year)"
+            "DateTimeOffset only supports years in 0000...9999 per RFC 3339; got \(c.year)"
         )
         self.components = c
     }
 
-    /// Creates a `DateTime` from individual components.
+    /// Creates a `DateTimeOffset` from individual components.
     public init(
         year: Int, month: Int, day: Int,
         hour: Int, minute: Int, second: Int,
@@ -56,7 +56,7 @@ public struct DateTime: Sendable {
         self.components = c
     }
 
-    /// Creates a `DateTime` from pre-validated components.
+    /// Creates a `DateTimeOffset` from pre-validated components.
     internal init(validated components: Components) {
         self.components = components
     }
@@ -93,20 +93,20 @@ public struct DateTime: Sendable {
     /// this method compares only the UTC-normalized timestamps.
     ///
     /// ```swift
-    /// let india = try DateTime("2024-01-15T14:30:00+05:30")
-    /// let utc   = try DateTime("2024-01-15T09:00:00Z")
+    /// let india = try DateTimeOffset("2024-01-15T14:30:00+05:30")
+    /// let utc   = try DateTimeOffset("2024-01-15T09:00:00Z")
     /// india == utc                // false (different components)
     /// india.isSameInstant(as: utc) // true  (same point in time)
     /// ```
-    public func isSameInstant(as other: DateTime) -> Bool {
+    public func isSameInstant(as other: DateTimeOffset) -> Bool {
         timestamp == other.timestamp
     }
 }
 
 // MARK: - Protocol Conformances
 
-extension DateTime: Hashable {
-    public static func == (lhs: DateTime, rhs: DateTime) -> Bool {
+extension DateTimeOffset: Hashable {
+    public static func == (lhs: DateTimeOffset, rhs: DateTimeOffset) -> Bool {
         lhs.components == rhs.components
     }
 
@@ -115,19 +115,19 @@ extension DateTime: Hashable {
     }
 }
 
-extension DateTime: Comparable {
-    public static func < (lhs: DateTime, rhs: DateTime) -> Bool {
+extension DateTimeOffset: Comparable {
+    public static func < (lhs: DateTimeOffset, rhs: DateTimeOffset) -> Bool {
         lhs.components < rhs.components
     }
 }
 
-extension DateTime: CustomStringConvertible {
+extension DateTimeOffset: CustomStringConvertible {
     public var description: String {
         RFC3339Parser.formatDateTime(components)
     }
 }
 
-extension DateTime: Codable {
+extension DateTimeOffset: Codable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)

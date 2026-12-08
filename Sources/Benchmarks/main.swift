@@ -89,12 +89,12 @@ print(line())
 print()
 
 // --- RFC3339Parser (ours) ---
-let ourTime = benchmark("DateTime (ours)", iterations: iterations) {
+let ourTime = benchmark("DateTimeOffset (ours)", iterations: iterations) {
     for s in testStrings {
-        _ = try? DateTime(s)
+        _ = try? DateTimeOffset(s)
     }
 }
-print("DateTime (ours)                  : \(formatNanos(ourTime))/iter")
+print("DateTimeOffset (ours)            : \(formatNanos(ourTime))/iter")
 
 // --- DateFormatter (no frac) ---
 let dfNoFrac = setupDateFormatter()
@@ -188,15 +188,15 @@ if #available(macOS 12, iOS 15, tvOS 15, watchOS 8, *) {
     print(line("="))
     print()
 
-    let ourDateTimes = testStrings.compactMap { try? DateTime($0) }
+    let ourDateTimes = testStrings.compactMap { try? DateTimeOffset($0) }
     let foundationDates = ourDateTimes.map { $0.foundationDate }
 
-    let ourFmtTime = benchmark("DateTime.description (ours)", iterations: iterations) {
+    let ourFmtTime = benchmark("DateTimeOffset.description (ours)", iterations: iterations) {
         for dt in ourDateTimes {
             _ = dt.description
         }
     }
-    print("DateTime.description             : \(formatNanos(ourFmtTime))/iter")
+    print("DateTimeOffset.description       : \(formatNanos(ourFmtTime))/iter")
 
     let dfFmtTime = benchmark("DateFormatter.string(from:)", iterations: iterations) {
         for d in foundationDates {
@@ -228,15 +228,15 @@ if #available(macOS 12, iOS 15, tvOS 15, watchOS 8, *) {
     print(line("="))
     print()
 
-    let ourDateTimes = testStrings.compactMap { try? DateTime($0) }
+    let ourDateTimes = testStrings.compactMap { try? DateTimeOffset($0) }
     let foundationDates = ourDateTimes.map { $0.foundationDate }
 
-    let ourFmtTime = benchmark("DateTime.description (ours)", iterations: iterations) {
+    let ourFmtTime = benchmark("DateTimeOffset.description (ours)", iterations: iterations) {
         for dt in ourDateTimes {
             _ = dt.description
         }
     }
-    print("DateTime.description             : \(formatNanos(ourFmtTime))/iter")
+    print("DateTimeOffset.description       : \(formatNanos(ourFmtTime))/iter")
 
     let dfFmtTime = benchmark("DateFormatter.string(from:)", iterations: iterations) {
         for d in foundationDates {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Parsed components of an RFC 3339 date-time.
-extension DateTime {
+extension DateTimeOffset {
     public struct Components: Sendable, Hashable {
         public var year: Int
         public var month: Int
@@ -63,8 +63,8 @@ extension DateTime {
     }
 }
 
-extension DateTime.Components: Comparable {
-    public static func < (lhs: DateTime.Components, rhs: DateTime.Components) -> Bool {
+extension DateTimeOffset.Components: Comparable {
+    public static func < (lhs: DateTimeOffset.Components, rhs: DateTimeOffset.Components) -> Bool {
         (lhs.timestamp, lhs.offsetSeconds) < (rhs.timestamp, rhs.offsetSeconds)
     }
 }

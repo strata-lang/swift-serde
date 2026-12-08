@@ -30,7 +30,7 @@ body:
       placeholder: |
         import Strata
 
-        let dt = try DateTime("2024-01-15T14:30:60Z")
+        let dt = try DateTimeOffset("2024-01-15T14:30:60Z")
         print(dt) // expected a thrown error
     validations:
       required: true

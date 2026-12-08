@@ -12,6 +12,14 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Changed
 
+- **`DateTime` is renamed `DateTimeOffset`.** The type holds a date, a time
+  of day, and the UTC offset it was written with, and the new name says so.
+  Its parsing, formatting, equality, and `Codable` form are unchanged. The
+  plain name `DateTime` is reserved for a date and time of day with no offset;
+  until that type lands, `DateTime` remains as an alias of `DateTimeOffset`,
+  so existing code compiles unchanged. Move to `DateTimeOffset` now: the alias
+  goes away when the offset-free `DateTime` arrives.
+
 - **`SafeInt` and `SafeUInt` are now standalone property wrappers** rather than
   typealiases for `Bounded<SafeInt64>` and `Bounded<SafeUInt64>`. The bounds
   types `SafeInt64` and `SafeUInt64` existed only to carry the range constants

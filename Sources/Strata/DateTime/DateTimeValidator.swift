@@ -57,7 +57,7 @@ internal enum RFC3339Validator {
     // MARK: - Full Component Validation
 
     /// Validates all fields of an RFC 3339 date-time.
-    static func validateDateTime(_ c: DateTime.Components) throws {
+    static func validateDateTime(_ c: DateTimeOffset.Components) throws {
         try validateDate(year: c.year, month: c.month, day: c.day)
         try validateTime(hour: c.hour, minute: c.minute, second: c.second)
         try validateNanosecond(c.nanosecond)
