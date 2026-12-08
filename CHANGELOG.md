@@ -12,6 +12,15 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Added
 
+- **`DateTime`, a date and time of day with no offset or zone**
+  (`"2027-03-14T09:00:00"`). It rejects a trailing `Z` or offset, so a
+  `DateTimeOffset` string can't be read as one by accident, and rejects
+  second 60. It splits into `date` and `time`, and `withOffset(seconds:)`
+  turns it into a `DateTimeOffset`.
+- **`DateTimeOffset.dateTime`** returns the date and time of day without the
+  offset.
+- **`DateTimeParseError.offsetNotAllowed`** reports a `Z` or offset on a
+  `Time` or `DateTime`.
 - **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
   UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
   `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
@@ -24,13 +33,19 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Changed
 
+- **`Time` is a time of day with no offset** (`"09:30:00"`), RFC 3339's
+  `partial-time`. It rejects a trailing `Z` or offset and second 60, which it
+  previously required and accepted. `offsetSeconds`, `isSameInstant(as:)`,
+  and the `offsetSeconds:` initializer parameter are gone, and `Time`
+  compares by clock reading. `DateTimeOffset.time` returns the clock reading
+  at the value's offset, with a leap second clamped to 59.
+
 - **`DateTime` is renamed `DateTimeOffset`.** The type holds a date, a time
   of day, and the UTC offset it was written with, and the new name says so.
   Its parsing, formatting, equality, and `Codable` form are unchanged. The
-  plain name `DateTime` is reserved for a date and time of day with no offset;
-  until that type lands, `DateTime` remains as an alias of `DateTimeOffset`,
-  so existing code compiles unchanged. Move to `DateTimeOffset` now: the alias
-  goes away when the offset-free `DateTime` arrives.
+  name `DateTime` now belongs to a date and time of day with no offset (see
+  Added), so code that names `DateTime` for an offset value must move to
+  `DateTimeOffset`.
 
 - **`SafeInt` and `SafeUInt` are now standalone property wrappers** rather than
   typealiases for `Bounded<SafeInt64>` and `Bounded<SafeUInt64>`. The bounds

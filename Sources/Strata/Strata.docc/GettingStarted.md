@@ -27,7 +27,7 @@ Then add it to your target:
 
 ## Date & Time
 
-Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, `Time`, and `Timestamp` also conform to `Codable`, encoding as RFC 3339 strings.
+Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `DateTime`, `GregorianDate`, `Time`, and `Timestamp` also conform to `Codable`, encoding as RFC 3339 strings.
 
 ### DateTimeOffset
 
@@ -51,6 +51,20 @@ let dt = try DateTimeOffset(year: 2024, month: 6, day: 15, hour: 14, minute: 30,
 let dt = DateTimeOffset(Foundation.Date()) // current time in UTC
 ```
 
+### DateTime
+
+A date and time of day with no offset or zone: a wall-clock reading, such as an appointment at 09:00 in a place the value doesn't name. A trailing `Z` or offset is rejected, so a `DateTimeOffset` string can't be read as a `DateTime` by accident:
+
+```swift
+let dt = try DateTime("2027-03-14T09:00:00")
+dt.date  // GregorianDate 2027-03-14
+dt.time  // Time 09:00:00
+print(dt) // "2027-03-14T09:00:00"
+
+try DateTime("2027-03-14T09:00:00Z")    // throws DateTimeParseError.offsetNotAllowed
+try dt.withOffset(seconds: 3600)        // DateTimeOffset 2027-03-14T09:00:00+01:00
+```
+
 ### GregorianDate
 
 A calendar date with no time or timezone:
@@ -64,12 +78,13 @@ date.day   // 15
 
 ### Time
 
-A time-of-day with timezone offset:
+A time of day with no date and no offset, such as the hour a shop opens. A trailing `Z` or offset, and second 60, are rejected:
 
 ```swift
-let time = try Time("14:30:00.123Z")
+let time = try Time("14:30:00.123")
 time.hour       // 14
 time.nanosecond // 123_000_000
+print(time)     // "14:30:00.123"
 ```
 
 ### Codable Support

@@ -52,7 +52,7 @@ Strata is a parsing and serialization library, so the interesting attack surface
 is untrusted input. Reports involving the following are in scope:
 
 - Crashes, traps, or hangs triggered by untrusted input to the RFC 3339 parsers
-  (`DateTimeOffset`, `GregorianDate`, `Time`) or to any `Codable` conformance
+  (`DateTimeOffset`, `DateTime`, `GregorianDate`, `Time`, `Timestamp`) or to any `Codable` conformance
 - Integer overflow leading to incorrect validation in `Bounded`, `SafeInt`, or
   `SafeUInt`
 - Unbounded memory growth from adversarial input

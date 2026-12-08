@@ -203,9 +203,21 @@ func expectEnd(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int) throws {
     if i != buf.count { throw DateTimeParseError.trailingBytes(pos: i) }
 }
 
+/// Ensures the parser has consumed all input of an offset-free value, naming
+/// a trailing `Z` or offset as the problem.
+@inline(__always)
+func expectEndWithoutOffset(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int) throws {
+    guard i != buf.count else { return }
+    let b = buf[i]
+    if b == 0x5A || b == 0x7A || b == 0x2B || b == 0x2D { // Z z + -
+        throw DateTimeParseError.offsetNotAllowed(pos: i)
+    }
+    throw DateTimeParseError.trailingBytes(pos: i)
+}
+
 /// Fast, thread-safe RFC 3339 parser operating directly on UTF-8 bytes.
-/// This is an internal implementation detail — use `DateTimeOffset`, `GregorianDate`,
-/// or `Time` as the primary public API.
+/// This is an internal implementation detail — use `DateTimeOffset`, `DateTime`,
+/// `GregorianDate`, `Time`, or `Timestamp` as the primary public API.
 internal enum RFC3339Parser {
 
     // MARK: - Date-Time
@@ -245,6 +257,38 @@ internal enum RFC3339Parser {
         }
     }
 
+    /// Parses a date-time with no offset: `YYYY-MM-DDTHH:MM:SS[.fractional]`.
+    ///
+    /// `T` or `t` separates the parts. A trailing `Z` or offset, and second 60,
+    /// are rejected.
+    static func parseOffsetFreeDateTime(_ string: String) throws -> DateTime.Components {
+        try withUTF8Buffer(string) { buf in
+            var i = 0
+            let d = try _parseDate(buf, &i)
+
+            try require(buf, i, 1)
+            let sep = buf[i]
+            guard sep == 0x54 || sep == 0x74 else {
+                throw DateTimeParseError.unexpectedByte(pos: i, got: sep, expected: "'T'")
+            }
+            i += 1
+
+            let t = try _parseTime(buf, &i)
+            try expectEndWithoutOffset(buf, i)
+
+            try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
+            try RFC3339Validator.validateTime(
+                hour: t.hour, minute: t.minute, second: t.second, allowLeapSecond: false
+            )
+
+            return DateTime.Components(
+                year: d.year, month: d.month, day: d.day,
+                hour: t.hour, minute: t.minute, second: t.second,
+                nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount)
+            )
+        }
+    }
+
     /// Parses an RFC 3339 date-time string directly to a Foundation `Date`.
     static func parseDate(_ string: String) throws -> Foundation.Date {
         let c = try parseDateTime(string)
@@ -266,18 +310,20 @@ internal enum RFC3339Parser {
 
     // MARK: - Time-Only
 
-    /// Parses an RFC 3339 full-time: `HH:MM:SS[.frac](Z|±HH:MM)`.
+    /// Parses an RFC 3339 partial-time: `HH:MM:SS[.frac]`.
+    ///
+    /// A trailing `Z` or offset, and second 60, are rejected.
     static func parseTimeOnly(_ string: String) throws -> Time.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let t = try _parseTime(buf, &i)
-            let offset = try _parseOffset(buf, &i)
-            try expectEnd(buf, i)
-            try RFC3339Validator.validateTime(hour: t.hour, minute: t.minute, second: t.second)
+            try expectEndWithoutOffset(buf, i)
+            try RFC3339Validator.validateTime(
+                hour: t.hour, minute: t.minute, second: t.second, allowLeapSecond: false
+            )
             return Time.Components(
                 hour: t.hour, minute: t.minute, second: t.second,
-                nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount),
-                offsetSeconds: offset
+                nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount)
             )
         }
     }

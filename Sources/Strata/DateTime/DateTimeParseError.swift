@@ -5,6 +5,9 @@ public enum DateTimeParseError: Error, Sendable, CustomStringConvertible {
     case expectedDigit(pos: Int, got: UInt8)
     case trailingBytes(pos: Int)
     case invalidValue(field: String, value: Int)
+    /// A `Z` or UTC offset follows a value that must not carry one, such as a
+    /// ``Time`` or ``DateTime``.
+    case offsetNotAllowed(pos: Int)
 
     public var description: String {
         switch self {
@@ -18,6 +21,8 @@ public enum DateTimeParseError: Error, Sendable, CustomStringConvertible {
             return "Unexpected trailing bytes at position \(pos)"
         case .invalidValue(let field, let value):
             return "Invalid \(field): \(value)"
+        case .offsetNotAllowed(let pos):
+            return "Unexpected UTC offset at position \(pos); this value has no offset (use DateTimeOffset for one)"
         }
     }
 }
