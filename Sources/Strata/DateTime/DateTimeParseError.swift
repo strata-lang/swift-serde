@@ -8,6 +8,9 @@ public enum DateTimeParseError: Error, Sendable, CustomStringConvertible {
     /// A `Z` or UTC offset follows a value that must not carry one, such as a
     /// ``Time`` or ``DateTime``.
     case offsetNotAllowed(pos: Int)
+    /// A value converted from another representation, such as a Foundation
+    /// `Date`, falls outside the range the target type can hold.
+    case outOfRange(String)
 
     public var description: String {
         switch self {
@@ -23,6 +26,8 @@ public enum DateTimeParseError: Error, Sendable, CustomStringConvertible {
             return "Invalid \(field): \(value)"
         case .offsetNotAllowed(let pos):
             return "Unexpected UTC offset at position \(pos); this value has no offset (use DateTimeOffset for one)"
+        case .outOfRange(let message):
+            return message
         }
     }
 }

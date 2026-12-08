@@ -18,7 +18,7 @@ import Foundation
 /// integer comparison for `Comparable`.
 ///
 /// ```swift
-/// let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
+/// let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
 /// ts.timeIntervalSince1970  // 1705276800.123456789 (Double, some precision loss)
 /// ts.foundationDate         // Foundation Date equivalent
 /// print(ts)                 // "2024-01-15T00:00:00.123456789Z"
@@ -33,10 +33,30 @@ public struct Timestamp: Sendable, Hashable {
     /// Sub-second precision in nanoseconds. Always in `0..<1_000_000_000`.
     public let nanoseconds: UInt32
 
-    public init(seconds: Int64, nanoseconds: UInt32) {
-        let extra = Int64(nanoseconds / 1_000_000_000)
-        self.seconds = seconds + extra
+    /// Creates a timestamp from seconds and nanoseconds since the epoch.
+    ///
+    /// Whole seconds in `nanoseconds` carry into `seconds`, so
+    /// `Timestamp(seconds: 1, nanoseconds: 1_500_000_000)` equals
+    /// `Timestamp(seconds: 2, nanoseconds: 500_000_000)`.
+    ///
+    /// - Throws: ``DateTimeParseError/outOfRange(_:)`` if the carry pushes
+    ///   `seconds` past `Int64.max`.
+    public init(seconds: Int64, nanoseconds: UInt32) throws {
+        let (total, overflow) = seconds.addingReportingOverflow(Int64(nanoseconds / 1_000_000_000))
+        guard !overflow else {
+            throw DateTimeParseError.outOfRange(
+                "Timestamp seconds \(seconds) plus \(nanoseconds) nanoseconds exceeds Int64.max"
+            )
+        }
+        self.seconds = total
         self.nanoseconds = nanoseconds % 1_000_000_000
+    }
+
+    /// Creates a timestamp from parts the caller has already normalized:
+    /// `nanoseconds` must be below one billion.
+    internal init(normalizedSeconds seconds: Int64, nanoseconds: UInt32) {
+        self.seconds = seconds
+        self.nanoseconds = nanoseconds
     }
 
     /// Creates a timestamp by parsing an RFC 3339 date-time string with any offset.
@@ -54,14 +74,26 @@ public struct Timestamp: Sendable, Hashable {
         self = ts
     }
 
-    /// Creates a timestamp from a Foundation `Date`.
-    public init(_ date: Foundation.Date) {
+    /// Creates a timestamp from a Foundation `Date`, rounded to the nearest
+    /// nanosecond.
+    ///
+    /// - Throws: ``DateTimeParseError/outOfRange(_:)`` if the date is NaN,
+    ///   infinite, or more than `Int64.max` seconds from the epoch.
+    public init(_ date: Foundation.Date) throws {
         let ti = date.timeIntervalSince1970
+        // -2^63 and 2^63 are exact Doubles. Every finite Double in
+        // [-2^63, 2^63) floors to a value Int64 can hold; NaN fails both tests.
+        guard ti >= -9_223_372_036_854_775_808.0, ti < 9_223_372_036_854_775_808.0 else {
+            throw DateTimeParseError.outOfRange(
+                "Date with timeIntervalSince1970 \(ti) is outside the range Timestamp can hold"
+            )
+        }
         let sec = Int64(ti.rounded(.down))
         // sec is floor(ti), so (ti - sec) is in [0, 1) — nanos is non-negative.
         // Guard against rounding to exactly 1_000_000_000.
         let nanos = UInt32(((ti - Double(sec)) * 1_000_000_000).rounded())
         if nanos >= 1_000_000_000 {
+            // sec < 2^63 - 1, because the largest Double below 2^63 is 2^63 - 1024.
             self.seconds = sec + 1
             self.nanoseconds = nanos - 1_000_000_000
         } else {
@@ -89,10 +121,10 @@ extension Timestamp: Comparable {
 
 extension Timestamp {
     /// The earliest instant RFC 3339 can write: `0000-01-01T00:00:00Z`.
-    public static let rfc3339Min = Timestamp(seconds: -62_167_219_200, nanoseconds: 0)
+    public static let rfc3339Min = Timestamp(normalizedSeconds: -62_167_219_200, nanoseconds: 0)
 
     /// The latest instant RFC 3339 can write: `9999-12-31T23:59:59.999999999Z`.
-    public static let rfc3339Max = Timestamp(seconds: 253_402_300_799, nanoseconds: 999_999_999)
+    public static let rfc3339Max = Timestamp(normalizedSeconds: 253_402_300_799, nanoseconds: 999_999_999)
 
     /// The RFC 3339 form in UTC, with `Z`.
     ///

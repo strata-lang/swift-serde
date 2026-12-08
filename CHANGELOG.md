@@ -21,6 +21,9 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   offset.
 - **`DateTimeParseError.offsetNotAllowed`** reports a `Z` or offset on a
   `Time` or `DateTime`.
+- **`DateTimeParseError.outOfRange`** reports a value converted from another
+  representation, such as a Foundation `Date`, that the target type can't
+  hold. An exhaustive `switch` over `DateTimeParseError` needs a case for it.
 - **`FractionalSecondsPolicy.ifNeededInGroupsOfThree`** writes 0, 3, 6, or 9
   fractional digits, the fewest that hold the value exactly, as ProtoJSON
   does. `Timestamp.rfc3339String(fractional:)` takes it when output must
@@ -37,6 +40,20 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   decode or encode, because RFC 3339 cannot write it.
 
 ### Changed
+
+- **Conversions that could crash now throw.** These inputs trapped the
+  process; each now throws a `DateTimeParseError` and needs `try`:
+  - `Timestamp(_:)` from a Foundation `Date` that is NaN, infinite, or more
+    than `Int64.max` seconds from the epoch (`.outOfRange`).
+  - `DateTimeOffset(_:)` from a Foundation `Date` outside years 0000–9999
+    in UTC, which a precondition caught before.
+  - `Timestamp(seconds:nanoseconds:)` when carrying whole seconds out of
+    `nanoseconds` pushes `seconds` past `Int64.max` (`.outOfRange`).
+  - `DateTimeOffset.Components.timestamp` and `.foundationDate`, which now
+    validate the fields as `DateTimeOffset`'s initializer does. They are
+    throwing properties, read with `try c.timestamp`. `DateTimeOffset`'s
+    own `timestamp` and `foundationDate` don't throw, since its components
+    are already valid.
 
 - **`Time` is a time of day with no offset** (`"09:30:00"`), RFC 3339's
   `partial-time`. It rejects a trailing `Z` or offset and second 60, which it
@@ -68,6 +85,13 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   custom ranges.
 
 ### Fixed
+
+- **A leap second sorts before the next minute.** `2016-12-31T23:59:60Z`
+  and `2017-01-01T00:00:00Z` have the same `timestamp`, so they compared as
+  neither equal nor less, which breaks sorting and binary search.
+  `DateTimeOffset` now orders by instant, then offset, then field by field,
+  so the leap second comes first and every pair compares one way. Comparing
+  `DateTimeOffset.Components` with fields out of range no longer traps.
 
 - **`Bounded` no longer describes every range as JavaScript's.** Its decoding
   and encoding errors hardcoded "outside JavaScript safe integer range", so a

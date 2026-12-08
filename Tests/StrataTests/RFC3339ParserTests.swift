@@ -277,9 +277,9 @@ final class DateTimeOffsetTests: XCTestCase {
         XCTAssertEqual(dt.foundationDate.timeIntervalSince1970, -1, accuracy: 0.001)
     }
 
-    func testInitFromFoundationDate() {
+    func testInitFromFoundationDate() throws {
         let date = Foundation.Date(timeIntervalSince1970: 1718458245.123)
-        let dt = DateTimeOffset(date)
+        let dt = try DateTimeOffset(date)
         XCTAssertEqual(dt.year, 2024)
         XCTAssertEqual(dt.month, 6)
         XCTAssertEqual(dt.day, 15)
@@ -290,16 +290,16 @@ final class DateTimeOffsetTests: XCTestCase {
         XCTAssertEqual(Double(dt.nanosecond) / 1_000_000_000, 0.123, accuracy: 0.001)
     }
 
-    func testInitFromFoundationDateEpoch() {
-        let dt = DateTimeOffset(Foundation.Date(timeIntervalSince1970: 0))
+    func testInitFromFoundationDateEpoch() throws {
+        let dt = try DateTimeOffset(Foundation.Date(timeIntervalSince1970: 0))
         XCTAssertEqual(dt.year, 1970)
         XCTAssertEqual(dt.month, 1)
         XCTAssertEqual(dt.day, 1)
         XCTAssertEqual(dt.hour, 0)
     }
 
-    func testInitFromFoundationDatePreEpoch() {
-        let dt = DateTimeOffset(Foundation.Date(timeIntervalSince1970: -86400))
+    func testInitFromFoundationDatePreEpoch() throws {
+        let dt = try DateTimeOffset(Foundation.Date(timeIntervalSince1970: -86400))
         XCTAssertEqual(dt.year, 1969)
         XCTAssertEqual(dt.month, 12)
         XCTAssertEqual(dt.day, 31)
@@ -507,7 +507,7 @@ final class DateTimeOffsetTests: XCTestCase {
     func testFoundationDateRoundTrip() throws {
         let dt = try DateTimeOffset("2024-06-15T14:30:45.123Z")
         let date = dt.foundationDate
-        let roundTripped = DateTimeOffset(date)
+        let roundTripped = try DateTimeOffset(date)
         XCTAssertEqual(
             dt.foundationDate.timeIntervalSince1970,
             roundTripped.foundationDate.timeIntervalSince1970,
@@ -913,134 +913,134 @@ final class GregorianDateTests: XCTestCase {
 
 final class TimestampTests: XCTestCase {
 
-    func testBasicConstruction() {
-        let ts = Timestamp(seconds: 1705276800, nanoseconds: 0)
+    func testBasicConstruction() throws {
+        let ts = try Timestamp(seconds: 1705276800, nanoseconds: 0)
         XCTAssertEqual(ts.seconds, 1705276800)
         XCTAssertEqual(ts.nanoseconds, 0)
     }
 
-    func testWithNanoseconds() {
-        let ts = Timestamp(seconds: 1705276800, nanoseconds: 123_456_789)
+    func testWithNanoseconds() throws {
+        let ts = try Timestamp(seconds: 1705276800, nanoseconds: 123_456_789)
         XCTAssertEqual(ts.nanoseconds, 123_456_789)
     }
 
-    func testTimeIntervalSince1970() {
-        let ts = Timestamp(seconds: 1705276800, nanoseconds: 500_000_000)
+    func testTimeIntervalSince1970() throws {
+        let ts = try Timestamp(seconds: 1705276800, nanoseconds: 500_000_000)
         XCTAssertEqual(ts.timeIntervalSince1970, 1705276800.5, accuracy: 0.000001)
     }
 
-    func testFoundationDateConversion() {
-        let ts = Timestamp(seconds: 1705276800, nanoseconds: 0)
+    func testFoundationDateConversion() throws {
+        let ts = try Timestamp(seconds: 1705276800, nanoseconds: 0)
         XCTAssertEqual(ts.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
     }
 
-    func testFromFoundationDate() {
+    func testFromFoundationDate() throws {
         let date = Foundation.Date(timeIntervalSince1970: 1705276800.5)
-        let ts = Timestamp(date)
+        let ts = try Timestamp(date)
         XCTAssertEqual(ts.seconds, 1705276800)
         XCTAssertEqual(ts.nanoseconds, 500_000_000)
     }
 
-    func testFromFoundationDateEpoch() {
-        let ts = Timestamp(Foundation.Date(timeIntervalSince1970: 0))
+    func testFromFoundationDateEpoch() throws {
+        let ts = try Timestamp(Foundation.Date(timeIntervalSince1970: 0))
         XCTAssertEqual(ts.seconds, 0)
         XCTAssertEqual(ts.nanoseconds, 0)
     }
 
-    func testFromFoundationDatePreEpoch() {
+    func testFromFoundationDatePreEpoch() throws {
         let date = Foundation.Date(timeIntervalSince1970: -1.5)
-        let ts = Timestamp(date)
+        let ts = try Timestamp(date)
         XCTAssertEqual(ts.seconds, -2)
         XCTAssertEqual(ts.nanoseconds, 500_000_000)
     }
 
-    func testNanosecondOverflowClamping() {
+    func testNanosecondOverflowClamping() throws {
         // When rounding nanos hits exactly 1_000_000_000, it should roll over
         let date = Foundation.Date(timeIntervalSince1970: 0.9999999999)
-        let ts = Timestamp(date)
+        let ts = try Timestamp(date)
         XCTAssertTrue(ts.nanoseconds < 1_000_000_000)
     }
 
-    func testNanosecondNormalization() {
+    func testNanosecondNormalization() throws {
         // 1_500_000_000 nanos = 1 second + 500_000_000 nanos
-        let ts = Timestamp(seconds: 100, nanoseconds: 1_500_000_000)
+        let ts = try Timestamp(seconds: 100, nanoseconds: 1_500_000_000)
         XCTAssertEqual(ts.seconds, 101)
         XCTAssertEqual(ts.nanoseconds, 500_000_000)
     }
 
-    func testNanosecondNormalizationExact() {
-        let ts = Timestamp(seconds: 100, nanoseconds: 1_000_000_000)
+    func testNanosecondNormalizationExact() throws {
+        let ts = try Timestamp(seconds: 100, nanoseconds: 1_000_000_000)
         XCTAssertEqual(ts.seconds, 101)
         XCTAssertEqual(ts.nanoseconds, 0)
     }
 
-    func testNanosecondNoNormalizationNeeded() {
-        let ts = Timestamp(seconds: 100, nanoseconds: 999_999_999)
+    func testNanosecondNoNormalizationNeeded() throws {
+        let ts = try Timestamp(seconds: 100, nanoseconds: 999_999_999)
         XCTAssertEqual(ts.seconds, 100)
         XCTAssertEqual(ts.nanoseconds, 999_999_999)
     }
 
     // MARK: - Equatable
 
-    func testEqual() {
-        let a = Timestamp(seconds: 100, nanoseconds: 500)
-        let b = Timestamp(seconds: 100, nanoseconds: 500)
+    func testEqual() throws {
+        let a = try Timestamp(seconds: 100, nanoseconds: 500)
+        let b = try Timestamp(seconds: 100, nanoseconds: 500)
         XCTAssertEqual(a, b)
     }
 
-    func testNotEqualSeconds() {
-        let a = Timestamp(seconds: 100, nanoseconds: 0)
-        let b = Timestamp(seconds: 101, nanoseconds: 0)
+    func testNotEqualSeconds() throws {
+        let a = try Timestamp(seconds: 100, nanoseconds: 0)
+        let b = try Timestamp(seconds: 101, nanoseconds: 0)
         XCTAssertNotEqual(a, b)
     }
 
-    func testNotEqualNanos() {
-        let a = Timestamp(seconds: 100, nanoseconds: 0)
-        let b = Timestamp(seconds: 100, nanoseconds: 1)
+    func testNotEqualNanos() throws {
+        let a = try Timestamp(seconds: 100, nanoseconds: 0)
+        let b = try Timestamp(seconds: 100, nanoseconds: 1)
         XCTAssertNotEqual(a, b)
     }
 
     // MARK: - Comparable
 
-    func testLessThanBySeconds() {
-        let a = Timestamp(seconds: 99, nanoseconds: 999_999_999)
-        let b = Timestamp(seconds: 100, nanoseconds: 0)
+    func testLessThanBySeconds() throws {
+        let a = try Timestamp(seconds: 99, nanoseconds: 999_999_999)
+        let b = try Timestamp(seconds: 100, nanoseconds: 0)
         XCTAssertTrue(a < b)
     }
 
-    func testLessThanByNanos() {
-        let a = Timestamp(seconds: 100, nanoseconds: 0)
-        let b = Timestamp(seconds: 100, nanoseconds: 1)
+    func testLessThanByNanos() throws {
+        let a = try Timestamp(seconds: 100, nanoseconds: 0)
+        let b = try Timestamp(seconds: 100, nanoseconds: 1)
         XCTAssertTrue(a < b)
     }
 
-    func testSortable() {
-        let c = Timestamp(seconds: 300, nanoseconds: 0)
-        let a = Timestamp(seconds: 100, nanoseconds: 0)
-        let b = Timestamp(seconds: 200, nanoseconds: 0)
+    func testSortable() throws {
+        let c = try Timestamp(seconds: 300, nanoseconds: 0)
+        let a = try Timestamp(seconds: 100, nanoseconds: 0)
+        let b = try Timestamp(seconds: 200, nanoseconds: 0)
         XCTAssertEqual([c, a, b].sorted(), [a, b, c])
     }
 
-    func testNegativeTimestamp() {
-        let a = Timestamp(seconds: -100, nanoseconds: 0)
-        let b = Timestamp(seconds: 0, nanoseconds: 0)
+    func testNegativeTimestamp() throws {
+        let a = try Timestamp(seconds: -100, nanoseconds: 0)
+        let b = try Timestamp(seconds: 0, nanoseconds: 0)
         XCTAssertTrue(a < b)
     }
 
     // MARK: - Hashable
 
-    func testHashable() {
-        let a = Timestamp(seconds: 100, nanoseconds: 500)
-        let b = Timestamp(seconds: 100, nanoseconds: 500)
+    func testHashable() throws {
+        let a = try Timestamp(seconds: 100, nanoseconds: 500)
+        let b = try Timestamp(seconds: 100, nanoseconds: 500)
         XCTAssertEqual(Set([a, b]).count, 1)
     }
 
     // MARK: - Round-Trip
 
-    func testFoundationDateRoundTrip() {
-        let original = Timestamp(seconds: 1705276800, nanoseconds: 123_000_000)
+    func testFoundationDateRoundTrip() throws {
+        let original = try Timestamp(seconds: 1705276800, nanoseconds: 123_000_000)
         let date = original.foundationDate
-        let roundTripped = Timestamp(date)
+        let roundTripped = try Timestamp(date)
         XCTAssertEqual(original.seconds, roundTripped.seconds)
         // Allow some nanosecond precision loss from Double round-trip
         XCTAssertEqual(
@@ -1207,7 +1207,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             year: 2024, month: 1, day: 15,
             hour: 0, minute: 0, second: 0
         )
-        XCTAssertEqual(c.timestamp.seconds, 1705276800)
+        XCTAssertEqual(try c.timestamp.seconds, 1705276800)
     }
 
     func testTimestampWithOffset() {
@@ -1217,7 +1217,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             offsetSeconds: 19800 // +05:30
         )
         // 05:30 +05:30 = 00:00 UTC
-        XCTAssertEqual(c.timestamp.seconds, 1705276800)
+        XCTAssertEqual(try c.timestamp.seconds, 1705276800)
     }
 
     func testTimestampWithNanos() {
@@ -1226,7 +1226,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             hour: 0, minute: 0, second: 0,
             nanosecond: 123_456_789
         )
-        XCTAssertEqual(c.timestamp.nanoseconds, 123_456_789)
+        XCTAssertEqual(try c.timestamp.nanoseconds, 123_456_789)
     }
 
     func testComparableByTimestamp() {
@@ -1246,7 +1246,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             year: 1970, month: 1, day: 1,
             hour: 0, minute: 0, second: 0
         )
-        XCTAssertEqual(c.timestamp.seconds, 0)
+        XCTAssertEqual(try c.timestamp.seconds, 0)
     }
 
     func testPreEpoch() {
@@ -1254,7 +1254,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             year: 1969, month: 12, day: 31,
             hour: 23, minute: 59, second: 59
         )
-        XCTAssertEqual(c.timestamp.seconds, -1)
+        XCTAssertEqual(try c.timestamp.seconds, -1)
     }
 
     func testFoundationDate() {
@@ -1262,7 +1262,7 @@ final class DateTimeOffsetComponentsTests: XCTestCase {
             year: 2024, month: 1, day: 15,
             hour: 0, minute: 0, second: 0
         )
-        XCTAssertEqual(c.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
+        XCTAssertEqual(try c.foundationDate.timeIntervalSince1970, 1705276800, accuracy: 0.001)
     }
 }
 
@@ -1283,7 +1283,7 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     func testParseUTC() throws {
         let ts = try Timestamp("2024-01-15T00:00:00Z")
-        XCTAssertEqual(ts, Timestamp(seconds: 1_705_276_800, nanoseconds: 0))
+        XCTAssertEqual(ts, try Timestamp(seconds: 1_705_276_800, nanoseconds: 0))
     }
 
     func testParseAppliesOffset() throws {
@@ -1339,28 +1339,28 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     func testDescriptionWholeSeconds() {
         XCTAssertEqual(
-            Timestamp(seconds: 1_705_276_800, nanoseconds: 0).description,
+            try Timestamp(seconds: 1_705_276_800, nanoseconds: 0).description,
             "2024-01-15T00:00:00Z"
         )
     }
 
     func testDescriptionTrimsTrailingZeros() {
         XCTAssertEqual(
-            Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000).description,
+            try Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000).description,
             "2024-01-15T00:00:00.5Z"
         )
     }
 
     func testDescriptionMicroseconds() {
         XCTAssertEqual(
-            Timestamp(seconds: 1_705_276_800, nanoseconds: 1_000).description,
+            try Timestamp(seconds: 1_705_276_800, nanoseconds: 1_000).description,
             "2024-01-15T00:00:00.000001Z"
         )
     }
 
     func testDescriptionNanoseconds() {
         XCTAssertEqual(
-            Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789).description,
+            try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789).description,
             "2024-01-15T00:00:00.123456789Z"
         )
     }
@@ -1374,13 +1374,13 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     func testDescriptionPreEpoch() {
         XCTAssertEqual(
-            Timestamp(seconds: -1, nanoseconds: 500_000_000).description,
+            try Timestamp(seconds: -1, nanoseconds: 500_000_000).description,
             "1969-12-31T23:59:59.5Z"
         )
     }
 
-    func testOutOfRangeHasNoRFC3339String() {
-        let ts = Timestamp(seconds: Timestamp.rfc3339Max.seconds + 1, nanoseconds: 0)
+    func testOutOfRangeHasNoRFC3339String() throws {
+        let ts = try Timestamp(seconds: Timestamp.rfc3339Max.seconds + 1, nanoseconds: 0)
         XCTAssertNil(ts.rfc3339String())
         XCTAssertEqual(ts.description, "Timestamp(seconds: 253402300800, nanoseconds: 0)")
     }
@@ -1388,7 +1388,7 @@ final class TimestampRFC3339Tests: XCTestCase {
     // MARK: Codable
 
     func testEncode() throws {
-        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 120_000_000)
+        let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 120_000_000)
         XCTAssertEqual(try encode(ts), #"["2024-01-15T00:00:00.12Z"]"#)
     }
 
@@ -1400,7 +1400,7 @@ final class TimestampRFC3339Tests: XCTestCase {
     }
 
     func testRoundTrip() throws {
-        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
+        let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
         XCTAssertEqual(try decode(try encode(ts)), ts)
     }
 
@@ -1414,15 +1414,15 @@ final class TimestampRFC3339Tests: XCTestCase {
         XCTAssertEqual(try encode(Timestamp.rfc3339Max), #"["9999-12-31T23:59:59.999999999Z"]"#)
     }
 
-    func testEncodeOutOfRangeThrows() {
-        let ts = Timestamp(seconds: Timestamp.rfc3339Min.seconds - 1, nanoseconds: 0)
+    func testEncodeOutOfRangeThrows() throws {
+        let ts = try Timestamp(seconds: Timestamp.rfc3339Min.seconds - 1, nanoseconds: 0)
         XCTAssertThrowsError(try encode(ts))
     }
 
     // MARK: Fraction policy
 
-    func testRFC3339StringWithGroupsOfThree() {
-        let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000)
+    func testRFC3339StringWithGroupsOfThree() throws {
+        let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000)
         XCTAssertEqual(ts.rfc3339String(), "2024-01-15T00:00:00.5Z")
         XCTAssertEqual(
             ts.rfc3339String(fractional: .ifNeededInGroupsOfThree),

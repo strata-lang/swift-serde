@@ -18,7 +18,7 @@ final class TimestampPropertyTests: XCTestCase {
 
     private let iterations = 20_000
 
-    private func randomTimestamp(_ rng: inout SplitMix64) -> Timestamp {
+    private func randomTimestamp(_ rng: inout SplitMix64) throws -> Timestamp {
         let seconds = Int64.random(
             in: Timestamp.rfc3339Min.seconds...Timestamp.rfc3339Max.seconds, using: &rng
         )
@@ -29,14 +29,14 @@ final class TimestampPropertyTests: XCTestCase {
         case 2: nanos = UInt32.random(in: 0..<1_000_000, using: &rng) * 1_000
         default: nanos = UInt32.random(in: 0..<1_000_000_000, using: &rng)
         }
-        return Timestamp(seconds: seconds, nanoseconds: nanos)
+        return try Timestamp(seconds: seconds, nanoseconds: nanos)
     }
 
     /// Every instant in range formats, parses back to itself, and re-formats identically.
     func testStringRoundTripAcrossTheWholeRange() throws {
         var rng = SplitMix64(state: 1)
         for _ in 0..<iterations {
-            let ts = randomTimestamp(&rng)
+            let ts = try randomTimestamp(&rng)
             let s = try XCTUnwrap(ts.rfc3339String(), "\(ts.seconds)")
             let parsed = try Timestamp(s)
             XCTAssertEqual(parsed, ts, s)
@@ -50,9 +50,9 @@ final class TimestampPropertyTests: XCTestCase {
     func testOffsetsNormalize() throws {
         var rng = SplitMix64(state: 2)
         for _ in 0..<iterations {
-            let ts = randomTimestamp(&rng)
+            let ts = try randomTimestamp(&rng)
             let offsetMinutes = Int.random(in: -(23 * 60 + 59)...(23 * 60 + 59), using: &rng)
-            let shifted = Timestamp(seconds: ts.seconds + Int64(offsetMinutes * 60), nanoseconds: ts.nanoseconds)
+            let shifted = try Timestamp(seconds: ts.seconds + Int64(offsetMinutes * 60), nanoseconds: ts.nanoseconds)
             // Write the local reading at that offset by hand.
             var local = RFC3339Parser.timestampToComponents(shifted)
             local.offsetSeconds = offsetMinutes * 60
@@ -72,7 +72,7 @@ final class TimestampPropertyTests: XCTestCase {
         let start: Int64 = -12_219_292_800 // 1582-10-15T00:00:00Z
         for _ in 0..<iterations {
             let seconds = Int64.random(in: start...Timestamp.rfc3339Max.seconds, using: &rng)
-            let c = RFC3339Parser.timestampToComponents(Timestamp(seconds: seconds, nanoseconds: 0))
+            let c = RFC3339Parser.timestampToComponents(try Timestamp(seconds: seconds, nanoseconds: 0))
             let f = calendar.dateComponents(
                 [.year, .month, .day, .hour, .minute, .second],
                 from: Date(timeIntervalSince1970: TimeInterval(seconds))
@@ -89,7 +89,7 @@ final class TimestampPropertyTests: XCTestCase {
     func testDateTimeAndTimeRoundTrip() throws {
         var rng = SplitMix64(state: 4)
         for _ in 0..<iterations {
-            let ts = randomTimestamp(&rng)
+            let ts = try randomTimestamp(&rng)
             let c = RFC3339Parser.timestampToComponents(ts)
             let dt = try DateTime(
                 year: c.year, month: c.month, day: c.day,
@@ -102,7 +102,7 @@ final class TimestampPropertyTests: XCTestCase {
     }
 
     /// Invalid inputs throw instead of trapping.
-    func testHostileInputsThrow() {
+    func testHostileInputsThrow() throws {
         XCTAssertThrowsError(try DateTimeOffset(
             year: 2024, month: 1, day: 1, hour: 0, minute: 0, second: 0, offsetSeconds: Int.min
         ))

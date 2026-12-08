@@ -292,7 +292,7 @@ internal enum RFC3339Parser {
     /// Parses an RFC 3339 date-time string directly to a Foundation `Date`.
     static func parseDate(_ string: String) throws -> Foundation.Date {
         let c = try parseDateTime(string)
-        return c.foundationDate
+        return c.validatedTimestamp.foundationDate
     }
 
     // MARK: - Date-Only
