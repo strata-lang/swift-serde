@@ -27,7 +27,7 @@ Then add it to your target:
 
 ## Date & Time
 
-Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings.
+Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, `Time`, and `Timestamp` also conform to `Codable`, encoding as RFC 3339 strings.
 
 ### DateTimeOffset
 
@@ -106,12 +106,18 @@ india.timestamp == utc.timestamp // true
 
 ### Timestamp
 
-A high-precision point in time (seconds + nanoseconds since Unix epoch), modeled after Protocol Buffers' `google.protobuf.Timestamp`:
+An instant: seconds and nanoseconds since the Unix epoch, modeled after Protocol Buffers' `google.protobuf.Timestamp`. In JSON it is an RFC 3339 string. Decoding accepts any offset and keeps only the instant; encoding writes UTC with `Z` and only the fractional digits the value needs, as `DateTimeOffset` does.
 
 ```swift
 let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
 ts.foundationDate // Foundation Date equivalent
+print(ts)         // "2024-01-15T00:00:00.123456789Z"
+
+let parsed = try Timestamp("2024-06-15T08:00:00+02:00")
+print(parsed)     // "2024-06-15T06:00:00Z"
 ```
+
+Use `Timestamp` for a point in time, such as when a record was created. Use `DateTimeOffset` when the offset the value was written with matters.
 
 ## Using StringCodable
 

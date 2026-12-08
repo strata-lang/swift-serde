@@ -2,6 +2,13 @@ import Foundation
 
 /// A point in time represented as seconds and nanoseconds since the Unix epoch (1970-01-01T00:00:00Z).
 ///
+/// In JSON a `Timestamp` is an RFC 3339 date-time string. Decoding accepts any
+/// UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
+/// `"2024-06-15T06:00:00Z"` decode to equal values. Encoding always writes UTC
+/// with `Z` and only the fractional digits the value needs, as
+/// ``DateTimeOffset`` does. Use ``DateTimeOffset`` when the offset is part of
+/// the value.
+///
 /// Modeled after Protocol Buffers' `google.protobuf.Timestamp`:
 /// - `seconds`: Signed seconds since epoch. Covers the full range of representable dates.
 /// - `nanoseconds`: Non-negative sub-second precision, always in `0..<1_000_000_000`.
@@ -14,6 +21,10 @@ import Foundation
 /// let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
 /// ts.timeIntervalSince1970  // 1705276800.123456789 (Double, some precision loss)
 /// ts.foundationDate         // Foundation Date equivalent
+/// print(ts)                 // "2024-01-15T00:00:00.123456789Z"
+///
+/// let parsed = try Timestamp("2024-06-15T08:00:00+02:00")
+/// print(parsed)             // "2024-06-15T06:00:00Z"
 /// ```
 public struct Timestamp: Sendable, Hashable {
     /// Signed seconds since the Unix epoch (1970-01-01T00:00:00Z).
@@ -26,6 +37,21 @@ public struct Timestamp: Sendable, Hashable {
         let extra = Int64(nanoseconds / 1_000_000_000)
         self.seconds = seconds + extra
         self.nanoseconds = nanoseconds % 1_000_000_000
+    }
+
+    /// Creates a timestamp by parsing an RFC 3339 date-time string with any offset.
+    ///
+    /// The offset is applied and then discarded. A leap second (`:60`) maps to
+    /// second 0 of the next minute, as in ``DateTimeOffset/timestamp``. Like
+    /// ``DateTimeOffset``, this follows RFC 3339's grammar, which allows `:60`
+    /// in any minute; it doesn't check the published leap-second table.
+    ///
+    /// - Throws: ``DateTimeParseError`` if the string is not an RFC 3339
+    ///   date-time, or if the instant falls outside years 0000–9999 in UTC.
+    public init(_ string: String) throws {
+        let ts = try RFC3339Parser.parseDateTime(string).timestamp
+        try RFC3339Validator.validateTimestamp(ts)
+        self = ts
     }
 
     /// Creates a timestamp from a Foundation `Date`.
@@ -58,5 +84,65 @@ public struct Timestamp: Sendable, Hashable {
 extension Timestamp: Comparable {
     public static func < (lhs: Timestamp, rhs: Timestamp) -> Bool {
         (lhs.seconds, lhs.nanoseconds) < (rhs.seconds, rhs.nanoseconds)
+    }
+}
+
+extension Timestamp {
+    /// The earliest instant RFC 3339 can write: `0000-01-01T00:00:00Z`.
+    public static let rfc3339Min = Timestamp(seconds: -62_167_219_200, nanoseconds: 0)
+
+    /// The latest instant RFC 3339 can write: `9999-12-31T23:59:59.999999999Z`.
+    public static let rfc3339Max = Timestamp(seconds: 253_402_300_799, nanoseconds: 999_999_999)
+
+    /// The RFC 3339 form in UTC, with `Z`.
+    ///
+    /// - Parameter fractional: How many fractional digits to write. The
+    ///   default writes only the digits the value needs, as encoding does;
+    ///   ``FractionalSecondsPolicy/ifNeededInGroupsOfThree`` matches ProtoJSON.
+    /// - Returns: `nil` when the instant falls outside years 0000–9999, which
+    ///   RFC 3339 cannot write.
+    public func rfc3339String(fractional: FractionalSecondsPolicy = .ifNeeded) -> String? {
+        guard (Timestamp.rfc3339Min...Timestamp.rfc3339Max).contains(self) else { return nil }
+        return RFC3339Parser.formatDateTime(
+            RFC3339Parser.timestampToComponents(self),
+            fractional: fractional
+        )
+    }
+}
+
+extension Timestamp: CustomStringConvertible {
+    /// The RFC 3339 form in UTC, or `Timestamp(seconds:nanoseconds:)` for an
+    /// instant outside years 0000–9999.
+    public var description: String {
+        rfc3339String() ?? "Timestamp(seconds: \(seconds), nanoseconds: \(nanoseconds))"
+    }
+}
+
+extension Timestamp: Codable {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let string = try container.decode(String.self)
+        do {
+            self = try Timestamp(string)
+        } catch {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid RFC 3339 timestamp: \(string)"
+            )
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        guard let string = rfc3339String() else {
+            throw EncodingError.invalidValue(
+                self,
+                EncodingError.Context(
+                    codingPath: encoder.codingPath,
+                    debugDescription: "\(description) is outside RFC 3339's years 0000–9999"
+                )
+            )
+        }
+        var container = encoder.singleValueContainer()
+        try container.encode(string)
     }
 }
