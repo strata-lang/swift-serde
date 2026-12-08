@@ -5,8 +5,9 @@ import Foundation
 /// In JSON a `Timestamp` is an RFC 3339 date-time string. Decoding accepts any
 /// UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
 /// `"2024-06-15T06:00:00Z"` decode to equal values. Encoding always writes UTC
-/// with `Z` and 0, 3, 6, or 9 fractional digits, as ProtoJSON does. Use
-/// ``DateTimeOffset`` when the offset is part of the value.
+/// with `Z` and only the fractional digits the value needs, as
+/// ``DateTimeOffset`` does. Use ``DateTimeOffset`` when the offset is part of
+/// the value.
 ///
 /// Modeled after Protocol Buffers' `google.protobuf.Timestamp`:
 /// - `seconds`: Signed seconds since epoch. Covers the full range of representable dates.
@@ -91,7 +92,7 @@ extension Timestamp {
     /// The latest instant RFC 3339 can write: `9999-12-31T23:59:59.999999999Z`.
     public static let rfc3339Max = Timestamp(seconds: 253_402_300_799, nanoseconds: 999_999_999)
 
-    /// The RFC 3339 form in UTC, with `Z` and 0, 3, 6, or 9 fractional digits.
+    /// The RFC 3339 form in UTC, with `Z` and only the fractional digits the value needs.
     ///
     /// Returns `nil` when the instant falls outside years 0000–9999, which
     /// RFC 3339 cannot write.
@@ -99,7 +100,7 @@ extension Timestamp {
         guard (Timestamp.rfc3339Min...Timestamp.rfc3339Max).contains(self) else { return nil }
         return RFC3339Parser.formatDateTime(
             RFC3339Parser.timestampToComponents(self),
-            fractional: .ifNeededInGroupsOfThree
+            fractional: .ifNeeded
         )
     }
 }
