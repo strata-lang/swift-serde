@@ -204,11 +204,13 @@ extension RFC3339Parser {
     /// The year is not range-checked; callers that format the result must
     /// check it against RFC 3339's `0000...9999` first.
     static func timestampToComponents(_ ts: Timestamp) -> DateTimeOffset.Components {
-        let totalSec = Int(ts.seconds)
-
-        var days = totalSec / 86400
-        var remainder = totalSec % 86400
-        if remainder < 0 { days -= 1; remainder += 86400 }
+        // Split in Int64 first: on 32-bit targets (watchOS) `Int` can't hold
+        // seconds past 2038, but the day count and seconds-in-day always fit.
+        var days64 = ts.seconds / 86400
+        var remainder64 = ts.seconds % 86400
+        if remainder64 < 0 { days64 -= 1; remainder64 += 86400 }
+        let days = Int(days64)
+        let remainder = Int(remainder64)
 
         let z = days + 719468
         let era = (z >= 0 ? z : z - 146096) / 146097

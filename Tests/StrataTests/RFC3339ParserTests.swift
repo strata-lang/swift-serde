@@ -1641,6 +1641,11 @@ final class TimestampRFC3339Tests: XCTestCase {
         XCTAssertThrowsError(try decode(#"[1705276800]"#))
     }
 
+    func testEncodeRangeEnds() throws {
+        XCTAssertEqual(try encode(Timestamp.rfc3339Min), #"["0000-01-01T00:00:00Z"]"#)
+        XCTAssertEqual(try encode(Timestamp.rfc3339Max), #"["9999-12-31T23:59:59.999999999Z"]"#)
+    }
+
     func testEncodeOutOfRangeThrows() {
         let ts = Timestamp(seconds: Timestamp.rfc3339Min.seconds - 1, nanoseconds: 0)
         XCTAssertThrowsError(try encode(ts))
