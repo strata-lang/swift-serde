@@ -98,9 +98,9 @@ extension RFC3339Parser {
 
     // MARK: - Formatting
 
-    /// Formats a `DateTime.Components` value to an RFC 3339 date-time string.
+    /// Formats a `DateTimeOffset.Components` value to an RFC 3339 date-time string.
     static func formatDateTime(
-        _ c: DateTime.Components,
+        _ c: DateTimeOffset.Components,
         fractional: FractionalSecondsPolicy = .ifNeeded
     ) -> String {
         let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: maxDateTimeLen)
@@ -171,8 +171,8 @@ extension RFC3339Parser {
 
     // MARK: - Date -> Components (arithmetic, no Calendar)
 
-    /// Converts a Foundation `Date` to `DateTime.Components` in UTC.
-    static func dateToComponents(_ date: Foundation.Date) -> DateTime.Components {
+    /// Converts a Foundation `Date` to `DateTimeOffset.Components` in UTC.
+    static func dateToComponents(_ date: Foundation.Date) -> DateTimeOffset.Components {
         let ts = Timestamp(date)
         let totalSec = Int(ts.seconds)
 
@@ -191,7 +191,7 @@ extension RFC3339Parser {
         let m = mp + (mp < 10 ? 3 : -9)
         let year = y + (m <= 2 ? 1 : 0)
 
-        return DateTime.Components(
+        return DateTimeOffset.Components(
             year: year, month: m, day: d,
             hour: remainder / 3600,
             minute: (remainder % 3600) / 60,

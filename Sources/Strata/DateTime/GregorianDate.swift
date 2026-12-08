@@ -37,7 +37,7 @@ public struct GregorianDate: Sendable {
 
     /// Returns a Foundation `Date` at midnight UTC for this calendar date.
     public var foundationDate: Foundation.Date {
-        DateTime.Components(
+        DateTimeOffset.Components(
             year: year, month: month, day: day,
             hour: 0, minute: 0, second: 0
         ).foundationDate

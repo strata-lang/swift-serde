@@ -21,7 +21,7 @@ extension Time {
         /// UTC-normalized timestamp anchored at epoch, for exact comparison.
         ///
         /// Leap seconds (`second == 60`) are mapped to second 59 plus one,
-        /// consistent with POSIX epoch arithmetic. See ``DateTime/Components/timestamp``.
+        /// consistent with POSIX epoch arithmetic. See ``DateTimeOffset/Components/timestamp``.
         internal var utcTimestamp: Timestamp {
             let sec = second == 60 ? 59 : second
             var epochSeconds = Int64(hour) * 3600

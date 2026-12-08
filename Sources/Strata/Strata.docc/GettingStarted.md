@@ -27,16 +27,16 @@ Then add it to your target:
 
 ## Date & Time
 
-Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTime`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings.
+Strata provides RFC 3339 date and time types that parse, format, and round-trip without relying on `DateFormatter` or `Calendar`. All types are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings.
 
-### DateTime
+### DateTimeOffset
 
 A full RFC 3339 date-time with timezone offset:
 
 ```swift
 import Strata
 
-let dt = try DateTime("2024-01-15T14:30:00+05:30")
+let dt = try DateTimeOffset("2024-01-15T14:30:00+05:30")
 dt.year           // 2024
 dt.hour           // 14
 dt.offsetSeconds  // 19800
@@ -47,8 +47,8 @@ print(dt)         // "2024-01-15T14:30:00+05:30"
 Create from components or from a Foundation `Date`:
 
 ```swift
-let dt = try DateTime(year: 2024, month: 6, day: 15, hour: 14, minute: 30, second: 0)
-let dt = DateTime(Foundation.Date()) // current time in UTC
+let dt = try DateTimeOffset(year: 2024, month: 6, day: 15, hour: 14, minute: 30, second: 0)
+let dt = DateTimeOffset(Foundation.Date()) // current time in UTC
 ```
 
 ### GregorianDate
@@ -79,7 +79,7 @@ All date/time types encode and decode as RFC 3339 strings:
 ```swift
 struct Event: Codable {
     let name: String
-    let created: DateTime
+    let created: DateTimeOffset
     let date: GregorianDate
 }
 
@@ -89,11 +89,11 @@ let event = try JSONDecoder().decode(Event.self, from: json.data(using: .utf8)!)
 
 ### Comparing Instants
 
-`DateTime` uses component-based equality — two values with different offsets are not equal even if they represent the same instant. Use `isSameInstant(as:)` to compare by instant:
+`DateTimeOffset` uses component-based equality — two values with different offsets are not equal even if they represent the same instant. Use `isSameInstant(as:)` to compare by instant:
 
 ```swift
-let india = try DateTime("2024-01-15T14:30:00+05:30")
-let utc   = try DateTime("2024-01-15T09:00:00Z")
+let india = try DateTimeOffset("2024-01-15T14:30:00+05:30")
+let utc   = try DateTimeOffset("2024-01-15T09:00:00Z")
 india == utc                 // false (different components)
 india.isSameInstant(as: utc) // true  (same point in time)
 ```

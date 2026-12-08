@@ -46,13 +46,13 @@ Then add it to your target:
 
 ### Date & Time
 
-Strata provides RFC 3339 date and time types that are `Sendable`, `Hashable`, and `Comparable`. `DateTime`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
+Strata provides RFC 3339 date and time types that are `Sendable`, `Hashable`, and `Comparable`. `DateTimeOffset`, `GregorianDate`, and `Time` also conform to `Codable`, encoding as RFC 3339 strings. They parse and format directly on UTF-8 bytes with no dependency on `DateFormatter` or `Calendar`.
 
 ```swift
 import Strata
 
 // Parse an RFC 3339 date-time
-let dt = try DateTime("2024-01-15T14:30:00+05:30")
+let dt = try DateTimeOffset("2024-01-15T14:30:00+05:30")
 dt.year           // 2024
 dt.offsetSeconds  // 19800
 dt.foundationDate // Foundation Date at 2024-01-15T09:00:00Z
@@ -64,7 +64,7 @@ let time = try Time("14:30:00.123Z")
 // Use directly in Codable structs
 struct Event: Codable {
     let name: String
-    let created: DateTime
+    let created: DateTimeOffset
     let date: GregorianDate
 }
 ```
@@ -137,7 +137,7 @@ struct Transaction: Codable {
 
 ### Date & Time
 
-- **`DateTime`** - RFC 3339 date-time with timezone offset and nanosecond precision
+- **`DateTimeOffset`** - RFC 3339 date-time with timezone offset and nanosecond precision
 - **`GregorianDate`** - RFC 3339 date (`YYYY-MM-DD`) with no time or timezone
 - **`Time`** - RFC 3339 time (`HH:MM:SS[.frac](Z|±HH:MM)`) with timezone offset
 - **`Timestamp`** - Unix epoch seconds + nanoseconds (protobuf-compatible)
@@ -174,7 +174,7 @@ Strata's date-time parser operates directly on UTF-8 bytes with no heap allocati
 
 | Method | Time/iter | Speedup |
 |--------|-----------|---------|
-| **DateTime (Strata)** | **167 ns** | — |
+| **DateTimeOffset (Strata)** | **167 ns** | — |
 | ISO8601FormatStyle (try both) | 4.53 µs | 27x slower |
 | DateFormatter (try both) | 315.51 µs | 1,890x slower |
 
@@ -182,7 +182,7 @@ Strata's date-time parser operates directly on UTF-8 bytes with no heap allocati
 
 | Method | Time/iter | Speedup |
 |--------|-----------|---------|
-| **DateTime.description (Strata)** | **510 ns** | — |
+| **DateTimeOffset.description (Strata)** | **510 ns** | — |
 | Date.formatted(iso8601) | 1.40 µs | 2.7x slower |
 | DateFormatter.string(from:) | 8.51 µs | 16.7x slower |
 

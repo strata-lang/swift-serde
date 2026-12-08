@@ -204,7 +204,7 @@ func expectEnd(_ buf: UnsafeBufferPointer<UInt8>, _ i: Int) throws {
 }
 
 /// Fast, thread-safe RFC 3339 parser operating directly on UTF-8 bytes.
-/// This is an internal implementation detail — use `DateTime`, `GregorianDate`,
+/// This is an internal implementation detail — use `DateTimeOffset`, `GregorianDate`,
 /// or `Time` as the primary public API.
 internal enum RFC3339Parser {
 
@@ -216,7 +216,7 @@ internal enum RFC3339Parser {
     ///
     /// The `T` separator is required. Both `T` and `t` are accepted per RFC 3339.
     /// Fractional seconds support 0-9+ digits (truncated to nanosecond precision).
-    static func parseDateTime(_ string: String) throws -> DateTime.Components {
+    static func parseDateTime(_ string: String) throws -> DateTimeOffset.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let d = try _parseDate(buf, &i)
@@ -236,7 +236,7 @@ internal enum RFC3339Parser {
             try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
             try RFC3339Validator.validateTime(hour: t.hour, minute: t.minute, second: t.second)
 
-            return DateTime.Components(
+            return DateTimeOffset.Components(
                 year: d.year, month: d.month, day: d.day,
                 hour: t.hour, minute: t.minute, second: t.second,
                 nanosecond: fractionalNanoseconds(digits: t.fracDigits, count: t.fracCount),
