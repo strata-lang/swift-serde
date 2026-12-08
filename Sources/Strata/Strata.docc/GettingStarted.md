@@ -48,7 +48,7 @@ Create from components or from a Foundation `Date`:
 
 ```swift
 let dt = try DateTimeOffset(year: 2024, month: 6, day: 15, hour: 14, minute: 30, second: 0)
-let dt = DateTimeOffset(Foundation.Date()) // current time in UTC
+let dt = try DateTimeOffset(Foundation.Date()) // current time in UTC
 ```
 
 ### DateTime
@@ -124,7 +124,7 @@ india.timestamp == utc.timestamp // true
 An instant: seconds and nanoseconds since the Unix epoch, modeled after Protocol Buffers' `google.protobuf.Timestamp`. In JSON it is an RFC 3339 string. Decoding accepts any offset and keeps only the instant; encoding writes UTC with `Z` and only the fractional digits the value needs, as `DateTimeOffset` does.
 
 ```swift
-let ts = Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
+let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
 ts.foundationDate // Foundation Date equivalent
 print(ts)         // "2024-01-15T00:00:00.123456789Z"
 

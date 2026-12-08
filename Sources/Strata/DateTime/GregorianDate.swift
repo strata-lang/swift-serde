@@ -40,7 +40,7 @@ public struct GregorianDate: Sendable {
         DateTimeOffset.Components(
             year: year, month: month, day: day,
             hour: 0, minute: 0, second: 0
-        ).foundationDate
+        ).validatedTimestamp.foundationDate
     }
 }
 

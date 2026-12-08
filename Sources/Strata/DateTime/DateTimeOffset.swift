@@ -29,16 +29,15 @@ public struct DateTimeOffset: Sendable {
         self.components = try RFC3339Parser.parseDateTime(string)
     }
 
-    /// Creates a `DateTimeOffset` from a Foundation `Date` (represented in UTC).
+    /// Creates a `DateTimeOffset` in UTC from a Foundation `Date`, rounded to
+    /// the nearest nanosecond.
     ///
-    /// - Precondition: The date must fall within the RFC 3339 representable range (years 0000–9999).
-    public init(_ date: Foundation.Date) {
-        let c = RFC3339Parser.dateToComponents(date)
-        precondition(
-            (0...9999).contains(c.year),
-            "DateTimeOffset only supports years in 0000...9999 per RFC 3339; got \(c.year)"
-        )
-        self.components = c
+    /// - Throws: ``DateTimeParseError`` if the date is NaN or infinite, or
+    ///   falls outside years 0000–9999 in UTC, which RFC 3339 cannot write.
+    public init(_ date: Foundation.Date) throws {
+        let ts = try Timestamp(date)
+        try RFC3339Validator.validateTimestamp(ts)
+        self.components = RFC3339Parser.timestampToComponents(ts)
     }
 
     /// Creates a `DateTimeOffset` from individual components.
@@ -63,12 +62,12 @@ public struct DateTimeOffset: Sendable {
 
     /// The UTC timestamp with full nanosecond precision.
     public var timestamp: Timestamp {
-        components.timestamp
+        components.validatedTimestamp
     }
 
     /// Returns the equivalent Foundation `Date`.
     public var foundationDate: Foundation.Date {
-        components.foundationDate
+        timestamp.foundationDate
     }
 
     /// The date portion as a `GregorianDate`.

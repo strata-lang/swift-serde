@@ -208,26 +208,13 @@ extension RFC3339Parser {
         return stringFromBuffer(buf, count: pos)
     }
 
-    /// Formats a Foundation `Date` as an RFC 3339 date-time string in UTC.
-    static func formatDate(
-        _ date: Foundation.Date,
-        fractional: FractionalSecondsPolicy = .ifNeeded
-    ) -> String {
-        let c = dateToComponents(date)
-        return formatDateTime(c, fractional: fractional)
-    }
-
-    // MARK: - Date -> Components (arithmetic, no Calendar)
-
-    /// Converts a Foundation `Date` to `DateTimeOffset.Components` in UTC.
-    static func dateToComponents(_ date: Foundation.Date) -> DateTimeOffset.Components {
-        timestampToComponents(Timestamp(date))
-    }
+    // MARK: - Timestamp -> Components (arithmetic, no Calendar)
 
     /// Converts a `Timestamp` to `DateTimeOffset.Components` in UTC.
     ///
-    /// The year is not range-checked; callers that format the result must
-    /// check it against RFC 3339's `0000...9999` first.
+    /// The timestamp must lie in ``Timestamp/rfc3339Min``...``Timestamp/rfc3339Max``;
+    /// callers check first. Outside it the year isn't RFC 3339's, and on
+    /// 32-bit targets the day count can overflow `Int`.
     static func timestampToComponents(_ ts: Timestamp) -> DateTimeOffset.Components {
         // Split in Int64 first: on 32-bit targets (watchOS) `Int` can't hold
         // seconds past 2038, but the day count and seconds-in-day always fit.
