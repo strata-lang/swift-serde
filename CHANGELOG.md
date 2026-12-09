@@ -26,17 +26,17 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   hold. An exhaustive `switch` over `DateTimeParseError` needs a case for it.
 - **`FractionalSecondsPolicy.ifNeededInGroupsOfThree`** writes 0, 3, 6, or 9
   fractional digits, the fewest that hold the value exactly, as ProtoJSON
-  does. `Timestamp.rfc3339String(fractional:)` takes it when output must
-  match protobuf's. An exhaustive `switch` over `FractionalSecondsPolicy`
-  needs a case for it.
+  does. It is `Timestamp`'s default. An exhaustive `switch` over
+  `FractionalSecondsPolicy` needs a case for it.
 - **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
   UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
   `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
-  `Z` and only the fractional digits the value needs, as `DateTimeOffset`
-  does. `Timestamp`
-  also gains `init(_:)` from a string, `description`,
-  `rfc3339String(fractional:)`,
-  and `rfc3339Min`/`rfc3339Max`. An instant outside years 0000–9999 fails to
+  `Z` and 0, 3, 6, or 9 fractional digits, the fewest that hold the value
+  exactly, as ProtoJSON does: `.1` is written `.100`. Each instant has one
+  encoding, so encoded timestamps compare as text. `Timestamp` also gains
+  `init(_:)` from a string, `description`, `rfc3339String(fractional:)`
+  (which takes another `FractionalSecondsPolicy`, such as `.ifNeeded`), and
+  `rfc3339Min`/`rfc3339Max`. An instant outside years 0000–9999 fails to
   decode or encode, because RFC 3339 cannot write it.
 
 ### Changed

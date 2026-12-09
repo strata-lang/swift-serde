@@ -5,9 +5,10 @@ import Foundation
 /// In JSON a `Timestamp` is an RFC 3339 date-time string. Decoding accepts any
 /// UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
 /// `"2024-06-15T06:00:00Z"` decode to equal values. Encoding always writes UTC
-/// with `Z` and only the fractional digits the value needs, as
-/// ``DateTimeOffset`` does. Use ``DateTimeOffset`` when the offset is part of
-/// the value.
+/// with `Z` and 0, 3, 6, or 9 fractional digits, the fewest that hold the
+/// value exactly, as ProtoJSON writes `google.protobuf.Timestamp`. Every
+/// instant therefore has one encoding, so encoded timestamps compare as text.
+/// Use ``DateTimeOffset`` when the offset is part of the value.
 ///
 /// Modeled after Protocol Buffers' `google.protobuf.Timestamp`:
 /// - `seconds`: Signed seconds since epoch. Covers the full range of representable dates.
@@ -23,8 +24,8 @@ import Foundation
 /// ts.foundationDate         // Foundation Date equivalent
 /// print(ts)                 // "2024-01-15T00:00:00.123456789Z"
 ///
-/// let parsed = try Timestamp("2024-06-15T08:00:00+02:00")
-/// print(parsed)             // "2024-06-15T06:00:00Z"
+/// let parsed = try Timestamp("2024-06-15T08:00:00.1+02:00")
+/// print(parsed)             // "2024-06-15T06:00:00.100Z"
 /// ```
 public struct Timestamp: Sendable, Hashable {
     /// Signed seconds since the Unix epoch (1970-01-01T00:00:00Z).
@@ -129,11 +130,15 @@ extension Timestamp {
     /// The RFC 3339 form in UTC, with `Z`.
     ///
     /// - Parameter fractional: How many fractional digits to write. The
-    ///   default writes only the digits the value needs, as encoding does;
-    ///   ``FractionalSecondsPolicy/ifNeededInGroupsOfThree`` matches ProtoJSON.
+    ///   default, ``FractionalSecondsPolicy/ifNeededInGroupsOfThree``, is the
+    ///   ProtoJSON rule that encoding and ``description`` use: `.5` is written
+    ///   `.500`. Pass ``FractionalSecondsPolicy/ifNeeded`` for only the digits
+    ///   the value needs (`.5`), as ``DateTimeOffset`` writes them.
     /// - Returns: `nil` when the instant falls outside years 0000–9999, which
     ///   RFC 3339 cannot write.
-    public func rfc3339String(fractional: FractionalSecondsPolicy = .ifNeeded) -> String? {
+    public func rfc3339String(
+        fractional: FractionalSecondsPolicy = .ifNeededInGroupsOfThree
+    ) -> String? {
         guard (Timestamp.rfc3339Min...Timestamp.rfc3339Max).contains(self) else { return nil }
         return RFC3339Parser.formatDateTime(
             RFC3339Parser.timestampToComponents(self),

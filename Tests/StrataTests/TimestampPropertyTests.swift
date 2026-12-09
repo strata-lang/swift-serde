@@ -41,8 +41,8 @@ final class TimestampPropertyTests: XCTestCase {
             let parsed = try Timestamp(s)
             XCTAssertEqual(parsed, ts, s)
             XCTAssertEqual(parsed.rfc3339String(), s)
-            let grouped = try XCTUnwrap(ts.rfc3339String(fractional: .ifNeededInGroupsOfThree))
-            XCTAssertEqual(try Timestamp(grouped), ts, grouped)
+            let trimmed = try XCTUnwrap(ts.rfc3339String(fractional: .ifNeeded))
+            XCTAssertEqual(try Timestamp(trimmed), ts, trimmed)
         }
     }
 
