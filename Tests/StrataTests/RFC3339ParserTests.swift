@@ -1344,10 +1344,28 @@ final class TimestampRFC3339Tests: XCTestCase {
         )
     }
 
-    func testDescriptionTrimsTrailingZeros() {
+    func testDescriptionPadsFractionToMilliseconds() {
         XCTAssertEqual(
             try Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000).description,
-            "2024-01-15T00:00:00.5Z"
+            "2024-01-15T00:00:00.500Z"
+        )
+    }
+
+    func testDescriptionPadsFractionToMicroseconds() {
+        XCTAssertEqual(
+            try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_400_000).description,
+            "2024-01-15T00:00:00.123400Z"
+        )
+    }
+
+    func testDescriptionDropsTrailingZeroGroups() {
+        XCTAssertEqual(
+            try Timestamp("2024-01-15T00:00:00.123456000Z").description,
+            "2024-01-15T00:00:00.123456Z"
+        )
+        XCTAssertEqual(
+            try Timestamp("2024-01-15T00:00:00.000Z").description,
+            "2024-01-15T00:00:00Z"
         )
     }
 
@@ -1368,14 +1386,14 @@ final class TimestampRFC3339Tests: XCTestCase {
     func testDescriptionWritesOffsetInputAsUTC() throws {
         XCTAssertEqual(
             try Timestamp("2024-06-15T08:00:00.25+02:00").description,
-            "2024-06-15T06:00:00.25Z"
+            "2024-06-15T06:00:00.250Z"
         )
     }
 
     func testDescriptionPreEpoch() {
         XCTAssertEqual(
             try Timestamp(seconds: -1, nanoseconds: 500_000_000).description,
-            "1969-12-31T23:59:59.5Z"
+            "1969-12-31T23:59:59.500Z"
         )
     }
 
@@ -1389,7 +1407,65 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     func testEncode() throws {
         let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 120_000_000)
-        XCTAssertEqual(try encode(ts), #"["2024-01-15T00:00:00.12Z"]"#)
+        XCTAssertEqual(try encode(ts), #"["2024-01-15T00:00:00.120Z"]"#)
+    }
+
+    /// Encoding writes the ProtoJSON form: the UTC reading, `Z`, and the
+    /// fewest of 0, 3, 6, or 9 fraction digits.
+    func testEncodeCanonicalForm() throws {
+        let cases: [(String, String)] = [
+            ("2024-06-15T08:00:00+02:00", "2024-06-15T06:00:00Z"),
+            ("2024-06-15T06:00:00+00:00", "2024-06-15T06:00:00Z"),
+            ("2024-06-15T06:00:00.000Z", "2024-06-15T06:00:00Z"),
+            ("2024-06-15T06:00:00.1Z", "2024-06-15T06:00:00.100Z"),
+            ("2024-06-15T08:00:00.12+02:00", "2024-06-15T06:00:00.120Z"),
+            ("2024-06-15T06:00:00.123456000Z", "2024-06-15T06:00:00.123456Z"),
+            ("2024-06-15T06:00:00.1234Z", "2024-06-15T06:00:00.123400Z"),
+            ("2024-06-15T06:00:00.000000001Z", "2024-06-15T06:00:00.000000001Z"),
+            ("2024-06-15T06:00:00.1234567899Z", "2024-06-15T06:00:00.123456789Z"),
+        ]
+        for (input, output) in cases {
+            XCTAssertEqual(try encode(decode("[\"\(input)\"]")), "[\"\(output)\"]", input)
+        }
+    }
+
+    /// A `Timestamp` built from a Foundation `Date` for a local time at a
+    /// non-zero offset encodes the UTC reading with `Z`.
+    func testEncodeFromFoundationDateWritesUTC() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 2 * 3600))
+        let local = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2024, month: 6, day: 15, hour: 8, minute: 0, second: 0
+        )))
+        XCTAssertEqual(try encode(Timestamp(local)), #"["2024-06-15T06:00:00Z"]"#)
+    }
+
+    /// `Timestamp` decodes with the parser ``DateTimeOffset`` uses, so the two
+    /// accept and reject the same strings.
+    func testDecodeAcceptsWhatDateTimeOffsetAccepts() throws {
+        let inputs = [
+            "2024-06-15t08:00:00z",
+            "2024-06-15T08:00:00.1234567899+05:45",
+            "2024-06-15T08:00:00-00:00",
+            "2024-06-15T08:00:00+23:59",
+            "2016-12-31T23:59:60Z",
+            "2024-06-15T08:00:00",
+            "2024-06-15 08:00:00Z",
+            "2024-02-30T08:00:00Z",
+            "2024-06-15T08:00:00.Z",
+        ]
+        for input in inputs {
+            let asOffset = try? decodeDateTimeOffset("[\"\(input)\"]")
+            let asTimestamp = try? decode("[\"\(input)\"]")
+            XCTAssertEqual(asTimestamp != nil, asOffset != nil, input)
+            if let asOffset, let asTimestamp {
+                XCTAssertEqual(asTimestamp, asOffset.timestamp, input)
+            }
+        }
+    }
+
+    private func decodeDateTimeOffset(_ json: String) throws -> DateTimeOffset {
+        try JSONDecoder().decode([DateTimeOffset].self, from: Data(json.utf8))[0]
     }
 
     func testDecodeWithOffset() throws {
@@ -1421,12 +1497,22 @@ final class TimestampRFC3339Tests: XCTestCase {
 
     // MARK: Fraction policy
 
-    func testRFC3339StringWithGroupsOfThree() throws {
+    func testRFC3339StringDefaultsToGroupsOfThree() throws {
         let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000)
-        XCTAssertEqual(ts.rfc3339String(), "2024-01-15T00:00:00.5Z")
+        XCTAssertEqual(ts.rfc3339String(), "2024-01-15T00:00:00.500Z")
         XCTAssertEqual(
             ts.rfc3339String(fractional: .ifNeededInGroupsOfThree),
             "2024-01-15T00:00:00.500Z"
+        )
+    }
+
+    func testRFC3339StringTakesOtherPolicies() throws {
+        let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 500_000_000)
+        XCTAssertEqual(ts.rfc3339String(fractional: .ifNeeded), "2024-01-15T00:00:00.5Z")
+        XCTAssertEqual(ts.rfc3339String(fractional: .never), "2024-01-15T00:00:00Z")
+        XCTAssertEqual(
+            ts.rfc3339String(fractional: .always(digits: 9)),
+            "2024-01-15T00:00:00.500000000Z"
         )
     }
 

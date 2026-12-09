@@ -121,15 +121,15 @@ india.timestamp == utc.timestamp // true
 
 ### Timestamp
 
-An instant: seconds and nanoseconds since the Unix epoch, modeled after Protocol Buffers' `google.protobuf.Timestamp`. In JSON it is an RFC 3339 string. Decoding accepts any offset and keeps only the instant; encoding writes UTC with `Z` and only the fractional digits the value needs, as `DateTimeOffset` does.
+An instant: seconds and nanoseconds since the Unix epoch, modeled after Protocol Buffers' `google.protobuf.Timestamp`. In JSON it is an RFC 3339 string. Decoding accepts any offset and keeps only the instant; encoding writes UTC with `Z` and 0, 3, 6, or 9 fractional digits, the fewest that hold the value exactly, as ProtoJSON does. Each instant has one encoding, so encoded timestamps compare as text. `rfc3339String(fractional:)` takes another `FractionalSecondsPolicy`, such as `.ifNeeded` for only the digits the value needs.
 
 ```swift
 let ts = try Timestamp(seconds: 1_705_276_800, nanoseconds: 123_456_789)
 ts.foundationDate // Foundation Date equivalent
 print(ts)         // "2024-01-15T00:00:00.123456789Z"
 
-let parsed = try Timestamp("2024-06-15T08:00:00+02:00")
-print(parsed)     // "2024-06-15T06:00:00Z"
+let parsed = try Timestamp("2024-06-15T08:00:00.1+02:00")
+print(parsed)     // "2024-06-15T06:00:00.100Z"
 ```
 
 Use `Timestamp` for a point in time, such as when a record was created. Use `DateTimeOffset` when the offset the value was written with matters.

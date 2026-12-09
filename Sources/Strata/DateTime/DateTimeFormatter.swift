@@ -11,8 +11,9 @@ public enum FractionalSecondsPolicy: Sendable, Equatable {
     /// Include 0, 3, 6, or 9 fractional digits: the fewest that hold the value exactly.
     ///
     /// This is the ProtoJSON rule for `google.protobuf.Timestamp`: `.5` is
-    /// written `.500`, and `.000001` stays `.000001`. Pass it to
-    /// ``Timestamp/rfc3339String(fractional:)`` to match protobuf output.
+    /// written `.500`, and `.000001` stays `.000001`. ``Timestamp`` encodes
+    /// with it, and it is the default of
+    /// ``Timestamp/rfc3339String(fractional:)``.
     case ifNeededInGroupsOfThree
 }
 
