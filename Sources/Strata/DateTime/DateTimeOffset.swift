@@ -25,8 +25,11 @@ public struct DateTimeOffset: Sendable {
     public var offsetSeconds: Int { components.offsetSeconds }
 
     /// Creates a `DateTimeOffset` by parsing an RFC 3339 date-time string.
-    public init(_ string: String) throws {
-        self.components = try RFC3339Parser.parseDateTime(string)
+    ///
+    /// Second 60 (a leap second) is accepted only when `leapSecond` is
+    /// ``LeapSecondPolicy/accept``.
+    public init(_ string: String, leapSecond: LeapSecondPolicy = .reject) throws {
+        self.components = try RFC3339Parser.parseDateTime(string, leapSecond: leapSecond)
     }
 
     /// Creates a `DateTimeOffset` in UTC from a Foundation `Date`, rounded to
@@ -41,17 +44,21 @@ public struct DateTimeOffset: Sendable {
     }
 
     /// Creates a `DateTimeOffset` from individual components.
+    ///
+    /// `second` may be 60 (a leap second) only when `leapSecond` is
+    /// ``LeapSecondPolicy/accept``.
     public init(
         year: Int, month: Int, day: Int,
         hour: Int, minute: Int, second: Int,
-        nanosecond: Int = 0, offsetSeconds: Int = 0
+        nanosecond: Int = 0, offsetSeconds: Int = 0,
+        leapSecond: LeapSecondPolicy = .reject
     ) throws {
         let c = Components(
             year: year, month: month, day: day,
             hour: hour, minute: minute, second: second,
             nanosecond: nanosecond, offsetSeconds: offsetSeconds
         )
-        try RFC3339Validator.validateDateTime(c)
+        try RFC3339Validator.validateDateTime(c, leapSecond: leapSecond)
         self.components = c
     }
 
@@ -145,7 +152,9 @@ extension DateTimeOffset: Codable {
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)
         do {
-            self.components = try RFC3339Parser.parseDateTime(string)
+            self.components = try RFC3339Parser.parseDateTime(
+                string, leapSecond: LeapSecondPolicy.from(decoder)
+            )
         } catch {
             throw DecodingError.dataCorruptedError(
                 in: container,

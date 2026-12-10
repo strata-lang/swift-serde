@@ -36,11 +36,11 @@ extension DateTimeOffset {
         /// will coincide with second 0 of the next minute in UTC.
         ///
         /// - Throws: ``DateTimeParseError`` if a field is out of range, as
-        ///   ``DateTimeOffset/init(year:month:day:hour:minute:second:nanosecond:offsetSeconds:)``
+        ///   ``DateTimeOffset/init(year:month:day:hour:minute:second:nanosecond:offsetSeconds:leapSecond:)``
         ///   checks.
         public var timestamp: Timestamp {
             get throws {
-                try RFC3339Validator.validateDateTime(self)
+                try RFC3339Validator.validateDateTime(self, leapSecond: .accept)
                 return validatedTimestamp
             }
         }
@@ -53,7 +53,7 @@ extension DateTimeOffset {
         }
 
         /// The timestamp of components that passed
-        /// ``RFC3339Validator/validateDateTime(_:)``.
+        /// ``RFC3339Validator/validateDateTime(_:leapSecond:)``.
         internal var validatedTimestamp: Timestamp {
             Timestamp(
                 normalizedSeconds: wrappingEpochSeconds,

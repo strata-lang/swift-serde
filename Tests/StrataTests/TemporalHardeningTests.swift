@@ -120,7 +120,7 @@ final class TemporalHardeningTests: XCTestCase {
     // MARK: - Leap-second ordering
 
     func testLeapSecondOrdersBeforeNextMinute() throws {
-        let leap = try DateTimeOffset("2016-12-31T23:59:60Z")
+        let leap = try DateTimeOffset("2016-12-31T23:59:60Z", leapSecond: .accept)
         let next = try DateTimeOffset("2017-01-01T00:00:00Z")
         let before = try DateTimeOffset("2016-12-31T23:59:59Z")
         XCTAssertEqual(leap.timestamp, next.timestamp)
@@ -139,7 +139,7 @@ final class TemporalHardeningTests: XCTestCase {
             "2017-01-01T05:30:00+05:30", "2017-01-01T05:29:60+05:30",
             "2016-12-31T23:59:60.5Z", "2017-01-01T00:00:00.5Z", "2017-01-01T00:00:00.25Z",
         ]
-        let values = try strings.map { try DateTimeOffset($0) }
+        let values = try strings.map { try DateTimeOffset($0, leapSecond: .accept) }
         for a in values {
             for b in values {
                 let count = [a < b, b < a, a == b].filter { $0 }.count

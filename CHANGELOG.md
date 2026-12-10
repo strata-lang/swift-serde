@@ -12,6 +12,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Added
 
+- **`LeapSecondPolicy`** controls whether parsing a `DateTimeOffset` or
+  `Timestamp` accepts second 60 (a leap second). Pass it as `leapSecond:` to
+  `DateTimeOffset.init(_:)`, the component initializer, or
+  `Timestamp.init(_:)`, or set it in a decoder's `userInfo` under
+  `CodingUserInfoKey.strataLeapSecondPolicy`. `DateTime` and `Time` reject
+  second 60 under either policy.
 - **`DateTime`, a date and time of day with no offset or zone**
   (`"2027-03-14T09:00:00"`). It rejects a trailing `Z` or offset, so a
   `DateTimeOffset` string can't be read as one by accident, and rejects
@@ -41,6 +47,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Changed
 
+- **`DateTimeOffset` and `Timestamp` reject second 60 by default.** Parsing,
+  decoding, and the component initializer throw
+  `DateTimeParseError.invalidValue(field: "second", value: 60)` unless the
+  `LeapSecondPolicy` is `.accept`. With `.accept`, leap seconds behave as
+  before: a `Timestamp` maps one to second 0 of the next minute, and
+  `DateTimeOffset.time` and `.dateTime` clamp it to 59.
 - **Conversions that could crash now throw.** These inputs trapped the
   process; each now throws a `DateTimeParseError` and needs `try`:
   - `Timestamp(_:)` from a Foundation `Date` that is NaN, infinite, or more

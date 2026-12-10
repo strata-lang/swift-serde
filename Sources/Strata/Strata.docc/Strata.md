@@ -28,6 +28,7 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 - ``Time``
 - ``Timestamp``
 - ``FractionalSecondsPolicy``
+- ``LeapSecondPolicy``
 - ``DateTimeParseError``
 
 ### Wrapper Types
