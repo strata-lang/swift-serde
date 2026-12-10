@@ -150,6 +150,7 @@ struct Transaction: Codable {
 - **`CodableWrapper`** - Protocol for types that wrap other codable values
 - **`StringCodable`** - Wraps `LosslessStringConvertible` types to encode/decode as strings
 - **`Indirect`** - Property wrapper enabling recursive value types
+- **`Bytes`** - Lenient base64 wrapper over `Data`
 
 ### Bounded Integers
 

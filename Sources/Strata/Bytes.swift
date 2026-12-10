@@ -36,6 +36,8 @@ import Foundation
  ```
  */
 public struct Bytes: Codable, Hashable, Sendable, LosslessStringConvertible, CodableWrapper {
+    public typealias WrappedCodable = Data
+
     /// The octets this value holds.
     public let data: Data
 
