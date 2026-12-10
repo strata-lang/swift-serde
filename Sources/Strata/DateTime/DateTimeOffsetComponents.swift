@@ -29,12 +29,18 @@ extension DateTimeOffset {
 
         /// The UTC timestamp for these components, with full nanosecond precision.
         ///
+        /// Leap seconds (`second == 60`) are handled by mapping to the last second
+        /// of the current minute (59) and then adding one second to the epoch value.
+        /// This is consistent with POSIX and most datetime libraries, which do not
+        /// model leap seconds in their epoch arithmetic. The resulting timestamp
+        /// will coincide with second 0 of the next minute in UTC.
+        ///
         /// - Throws: ``DateTimeParseError`` if a field is out of range, as
         ///   ``DateTimeOffset/init(year:month:day:hour:minute:second:nanosecond:offsetSeconds:)``
         ///   checks.
         public var timestamp: Timestamp {
             get throws {
-                try RFC3339Validator.validateDateTime(self)
+                try RFC3339Validator.validateDateTime(self, leapSecond: .accept)
                 return validatedTimestamp
             }
         }
@@ -47,7 +53,7 @@ extension DateTimeOffset {
         }
 
         /// The timestamp of components that passed
-        /// ``RFC3339Validator/validateDateTime(_:)``.
+        /// ``RFC3339Validator/validateDateTime(_:leapSecond:)``.
         internal var validatedTimestamp: Timestamp {
             Timestamp(
                 normalizedSeconds: wrappingEpochSeconds,
@@ -72,11 +78,14 @@ extension DateTimeOffset {
             let doe = yoe &* 365 &+ yoe / 4 &- yoe / 100 &+ doy
             let days = era &* 146097 &+ doe &- 719468
 
-            return days &* 86400
+            let sec = second == 60 ? 59 : Int64(second)
+            var epochSeconds = days &* 86400
                 &+ Int64(hour) &* 3600
                 &+ Int64(minute) &* 60
-                &+ Int64(second)
+                &+ sec
                 &- Int64(offsetSeconds)
+            if second == 60 { epochSeconds &+= 1 }
+            return epochSeconds
         }
     }
 }
@@ -84,9 +93,10 @@ extension DateTimeOffset {
 extension DateTimeOffset.Components: Comparable {
     /// Orders by instant, then by offset, then field by field.
     ///
-    /// The field tie-break keeps the order total and consistent with `==` for
-    /// components with fields out of range, which get a consistent order, but
-    /// not a meaningful one.
+    /// The field tie-break keeps the order total and consistent with `==`:
+    /// a leap second such as `23:59:60Z` has the same instant and offset as
+    /// the next `00:00:00Z`, and sorts first. Components with fields out of
+    /// range get a consistent order, but not a meaningful one.
     public static func < (lhs: DateTimeOffset.Components, rhs: DateTimeOffset.Components) -> Bool {
         let l = (lhs.wrappingEpochSeconds, lhs.nanosecond, lhs.offsetSeconds)
         let r = (rhs.wrappingEpochSeconds, rhs.nanosecond, rhs.offsetSeconds)

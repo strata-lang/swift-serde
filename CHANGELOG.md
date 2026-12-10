@@ -12,6 +12,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Added
 
+- **`LeapSecondPolicy`** controls whether parsing a `DateTimeOffset` or
+  `Timestamp` accepts second 60 (a leap second). Pass it as `leapSecond:` to
+  `DateTimeOffset.init(_:)`, the component initializer, or
+  `Timestamp.init(_:)`, or set it in a decoder's `userInfo` under
+  `CodingUserInfoKey.strataLeapSecondPolicy`. `DateTime` and `Time` reject
+  second 60 under either policy.
 - **`DateTime`, a date and time of day with no offset or zone**
   (`"2027-03-14T09:00:00"`). It rejects a trailing `Z` or offset, so a
   `DateTimeOffset` string can't be read as one by accident, and rejects
@@ -41,11 +47,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Changed
 
-- **`DateTimeOffset` and `Timestamp` reject second 60 (a leap second).**
-  RFC 3339 allows `23:59:60`, but Strata's wire format rejects it in every
-  target, so parsing and decoding now throw `DateTimeParseError.invalidValue`
-  for it, as they already did for `DateTime` and `Time`.
-
+- **`DateTimeOffset` and `Timestamp` reject second 60 by default.** Parsing,
+  decoding, and the component initializer throw
+  `DateTimeParseError.invalidValue(field: "second", value: 60)` unless the
+  `LeapSecondPolicy` is `.accept`. With `.accept`, leap seconds behave as
+  before: a `Timestamp` maps one to second 0 of the next minute, and
+  `DateTimeOffset.time` and `.dateTime` clamp it to 59.
 - **Conversions that could crash now throw.** These inputs trapped the
   process; each now throws a `DateTimeParseError` and needs `try`:
   - `Timestamp(_:)` from a Foundation `Date` that is NaN, infinite, or more
@@ -65,7 +72,7 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   previously required and accepted. `offsetSeconds`, `isSameInstant(as:)`,
   and the `offsetSeconds:` initializer parameter are gone, and `Time`
   compares by clock reading. `DateTimeOffset.time` returns the clock reading
-  at the value's offset.
+  at the value's offset, with a leap second clamped to 59.
 
 - **`DateTime` is renamed `DateTimeOffset`.** The type holds a date, a time
   of day, and the UTC offset it was written with, and the new name says so.
@@ -91,9 +98,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Fixed
 
-- **Comparing `DateTimeOffset.Components` with fields out of range no longer
-  traps.** Components order by instant, then offset, then field by field, so
-  every pair compares one way.
+- **A leap second sorts before the next minute.** `2016-12-31T23:59:60Z`
+  and `2017-01-01T00:00:00Z` have the same `timestamp`, so they compared as
+  neither equal nor less, which breaks sorting and binary search.
+  `DateTimeOffset` now orders by instant, then offset, then field by field,
+  so the leap second comes first and every pair compares one way. Comparing
+  `DateTimeOffset.Components` with fields out of range no longer traps.
 
 - **`Bounded` no longer describes every range as JavaScript's.** Its decoding
   and encoding errors hardcoded "outside JavaScript safe integer range", so a

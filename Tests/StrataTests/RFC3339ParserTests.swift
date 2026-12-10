@@ -134,10 +134,39 @@ final class DateTimeOffsetTests: XCTestCase {
 
     // MARK: - Leap Second
 
-    func testRejectsLeapSecond() {
-        XCTAssertThrowsError(try DateTimeOffset("2016-12-31T23:59:60Z"))
+    func testLeapSecondRejectedByDefault() {
+        XCTAssertThrowsError(try DateTimeOffset("2016-12-31T23:59:60Z")) { error in
+            guard case DateTimeParseError.invalidValue(field: "second", value: 60) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+        }
         XCTAssertThrowsError(try DateTimeOffset("2017-01-01T00:59:60+01:00"))
-        XCTAssertThrowsError(try Timestamp("2016-12-31T23:59:60Z"))
+    }
+
+    func testLeapSecond() throws {
+        XCTAssertEqual(
+            try DateTimeOffset("2016-12-31T23:59:60Z", leapSecond: .accept).second, 60
+        )
+    }
+
+    func testLeapSecondDecodingFollowsUserInfoPolicy() throws {
+        let json = Data(#"["2016-12-31T23:59:60Z"]"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode([DateTimeOffset].self, from: json))
+
+        let accepting = JSONDecoder()
+        accepting.userInfo[.strataLeapSecondPolicy] = LeapSecondPolicy.accept
+        XCTAssertEqual(try accepting.decode([DateTimeOffset].self, from: json)[0].second, 60)
+
+        let rejecting = JSONDecoder()
+        rejecting.userInfo[.strataLeapSecondPolicy] = LeapSecondPolicy.reject
+        XCTAssertThrowsError(try rejecting.decode([DateTimeOffset].self, from: json))
+    }
+
+    func testLeapSecondTimestamp() throws {
+        // Leap second maps to second 0 of the next minute
+        let dt = try DateTimeOffset("2016-12-31T23:59:60Z", leapSecond: .accept)
+        let normal = try DateTimeOffset("2017-01-01T00:00:00Z")
+        XCTAssertEqual(dt.timestamp.seconds, normal.timestamp.seconds)
     }
 
     // MARK: - Component Init
@@ -236,11 +265,20 @@ final class DateTimeOffsetTests: XCTestCase {
         ))
     }
 
-    func testComponentInitRejectsLeapSecond() {
+    func testComponentInitLeapSecondRejectedByDefault() {
         XCTAssertThrowsError(try DateTimeOffset(
             year: 2016, month: 12, day: 31,
             hour: 23, minute: 59, second: 60
         ))
+    }
+
+    func testComponentInitLeapSecondAllowed() throws {
+        let dt = try DateTimeOffset(
+            year: 2016, month: 12, day: 31,
+            hour: 23, minute: 59, second: 60,
+            leapSecond: .accept
+        )
+        XCTAssertEqual(dt.second, 60)
     }
 
     // MARK: - Foundation Date Conversion
@@ -326,6 +364,12 @@ final class DateTimeOffsetTests: XCTestCase {
     func testDateTimePortionDropsTheOffset() throws {
         let dt = try DateTimeOffset("2024-06-15T14:30:00.5+05:30")
         XCTAssertEqual(dt.dateTime, try DateTime("2024-06-15T14:30:00.5"))
+    }
+
+    func testLeapSecondClampsInTimeAndDateTimePortions() throws {
+        let dt = try DateTimeOffset("2016-12-31T23:59:60Z", leapSecond: .accept)
+        XCTAssertEqual(dt.time.second, 59)
+        XCTAssertEqual(dt.dateTime.second, 59)
     }
 
     // MARK: - CustomStringConvertible
@@ -1293,8 +1337,28 @@ final class TimestampRFC3339Tests: XCTestCase {
         XCTAssertEqual(ts.nanoseconds, 123_456_789)
     }
 
-    func testParseRejectsLeapSecond() {
+    func testParseRejectsLeapSecondByDefault() {
         XCTAssertThrowsError(try Timestamp("2016-12-31T23:59:60Z"))
+        XCTAssertThrowsError(try Timestamp("2017-01-01T00:59:60+01:00"))
+    }
+
+    func testParseLeapSecondMapsToNextMinute() throws {
+        XCTAssertEqual(
+            try Timestamp("2016-12-31T23:59:60Z", leapSecond: .accept),
+            try Timestamp("2017-01-01T00:00:00Z")
+        )
+    }
+
+    func testDecodeLeapSecondFollowsUserInfoPolicy() throws {
+        let json = Data(#"["2016-12-31T23:59:60Z"]"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode([Timestamp].self, from: json))
+
+        let accepting = JSONDecoder()
+        accepting.userInfo[.strataLeapSecondPolicy] = LeapSecondPolicy.accept
+        XCTAssertEqual(
+            try accepting.decode([Timestamp].self, from: json)[0],
+            try Timestamp("2017-01-01T00:00:00Z")
+        )
     }
 
     func testParseRejectsMissingOffset() {

@@ -25,8 +25,11 @@ public struct DateTimeOffset: Sendable {
     public var offsetSeconds: Int { components.offsetSeconds }
 
     /// Creates a `DateTimeOffset` by parsing an RFC 3339 date-time string.
-    public init(_ string: String) throws {
-        self.components = try RFC3339Parser.parseDateTime(string)
+    ///
+    /// - Parameter leapSecond: Whether second 60 is accepted. The default,
+    ///   ``LeapSecondPolicy/reject``, refuses it.
+    public init(_ string: String, leapSecond: LeapSecondPolicy = .reject) throws {
+        self.components = try RFC3339Parser.parseDateTime(string, leapSecond: leapSecond)
     }
 
     /// Creates a `DateTimeOffset` in UTC from a Foundation `Date`, rounded to
@@ -41,17 +44,21 @@ public struct DateTimeOffset: Sendable {
     }
 
     /// Creates a `DateTimeOffset` from individual components.
+    ///
+    /// - Parameter leapSecond: Whether `second` may be 60. The default,
+    ///   ``LeapSecondPolicy/reject``, refuses it.
     public init(
         year: Int, month: Int, day: Int,
         hour: Int, minute: Int, second: Int,
-        nanosecond: Int = 0, offsetSeconds: Int = 0
+        nanosecond: Int = 0, offsetSeconds: Int = 0,
+        leapSecond: LeapSecondPolicy = .reject
     ) throws {
         let c = Components(
             year: year, month: month, day: day,
             hour: hour, minute: minute, second: second,
             nanosecond: nanosecond, offsetSeconds: offsetSeconds
         )
-        try RFC3339Validator.validateDateTime(c)
+        try RFC3339Validator.validateDateTime(c, leapSecond: leapSecond)
         self.components = c
     }
 
@@ -78,19 +85,23 @@ public struct DateTimeOffset: Sendable {
     }
 
     /// The time-of-day portion, as read on the clock at this value's offset.
+    ///
+    /// Second 60 (a leap second) is clamped to 59, because ``Time`` has none.
     public var time: Time {
         Time(validated: Time.Components(
-            hour: hour, minute: minute, second: second,
+            hour: hour, minute: minute, second: min(second, 59),
             nanosecond: nanosecond
         ))
     }
 
     /// The date and time of day without the offset, as read on the clock at
     /// this value's offset.
+    ///
+    /// Second 60 (a leap second) is clamped to 59, because ``DateTime`` has none.
     public var dateTime: DateTime {
         DateTime(validated: DateTime.Components(
             year: year, month: month, day: day,
-            hour: hour, minute: minute, second: second,
+            hour: hour, minute: minute, second: min(second, 59),
             nanosecond: nanosecond
         ))
     }
@@ -141,7 +152,9 @@ extension DateTimeOffset: Codable {
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)
         do {
-            self.components = try RFC3339Parser.parseDateTime(string)
+            self.components = try RFC3339Parser.parseDateTime(
+                string, leapSecond: LeapSecondPolicy.from(decoder)
+            )
         } catch {
             throw DecodingError.dataCorruptedError(
                 in: container,
