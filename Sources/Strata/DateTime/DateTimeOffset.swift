@@ -26,8 +26,8 @@ public struct DateTimeOffset: Sendable {
 
     /// Creates a `DateTimeOffset` by parsing an RFC 3339 date-time string.
     ///
-    /// - Parameter leapSecond: Whether second 60 is accepted. The default,
-    ///   ``LeapSecondPolicy/reject``, refuses it.
+    /// Second 60 (a leap second) is accepted only when `leapSecond` is
+    /// ``LeapSecondPolicy/accept``.
     public init(_ string: String, leapSecond: LeapSecondPolicy = .reject) throws {
         self.components = try RFC3339Parser.parseDateTime(string, leapSecond: leapSecond)
     }
@@ -45,8 +45,8 @@ public struct DateTimeOffset: Sendable {
 
     /// Creates a `DateTimeOffset` from individual components.
     ///
-    /// - Parameter leapSecond: Whether `second` may be 60. The default,
-    ///   ``LeapSecondPolicy/reject``, refuses it.
+    /// `second` may be 60 (a leap second) only when `leapSecond` is
+    /// ``LeapSecondPolicy/accept``.
     public init(
         year: Int, month: Int, day: Int,
         hour: Int, minute: Int, second: Int,

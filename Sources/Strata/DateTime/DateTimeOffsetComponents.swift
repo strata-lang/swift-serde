@@ -36,7 +36,7 @@ extension DateTimeOffset {
         /// will coincide with second 0 of the next minute in UTC.
         ///
         /// - Throws: ``DateTimeParseError`` if a field is out of range, as
-        ///   ``DateTimeOffset/init(year:month:day:hour:minute:second:nanosecond:offsetSeconds:)``
+        ///   ``DateTimeOffset/init(year:month:day:hour:minute:second:nanosecond:offsetSeconds:leapSecond:)``
         ///   checks.
         public var timestamp: Timestamp {
             get throws {
