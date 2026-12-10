@@ -144,6 +144,7 @@ struct Transaction: Codable {
 - **`Time`** - Time of day (`HH:MM:SS[.frac]`) with no date or offset
 - **`Timestamp`** - An instant as Unix epoch seconds + nanoseconds (protobuf-compatible); `Codable` as RFC 3339 in UTC, with ProtoJSON's 0, 3, 6, or 9 fraction digits
 - **`FractionalSecondsPolicy`** - Controls fractional second formatting (`.never`, `.ifNeeded`, `.ifNeededInGroupsOfThree`, `.always(digits:)`)
+- **`LeapSecondPolicy`** - Whether `DateTimeOffset` and `Timestamp` parsing accepts second 60 (`.reject`, the default, or `.accept`; set `CodingUserInfoKey.strataLeapSecondPolicy` for `Codable`)
 
 ### Wrapper Types
 

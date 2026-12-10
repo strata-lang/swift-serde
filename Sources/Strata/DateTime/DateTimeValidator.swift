@@ -26,10 +26,10 @@ internal enum RFC3339Validator {
     ///
     /// Second 60 is allowed only when `allowLeapSecond` is true: RFC 3339
     /// admits a leap second in a UTC date-time, but a wall-clock ``Time`` or
-    /// ``DateTime`` has none.
+    /// ``DateTime`` has none, and a ``LeapSecondPolicy`` can refuse it.
     @inline(__always)
     static func validateTime(
-        hour: Int, minute: Int, second: Int, allowLeapSecond: Bool = true
+        hour: Int, minute: Int, second: Int, allowLeapSecond: Bool
     ) throws {
         guard (0...23).contains(hour) else {
             throw DateTimeParseError.invalidValue(field: "hour", value: hour)
@@ -74,9 +74,14 @@ internal enum RFC3339Validator {
     // MARK: - Full Component Validation
 
     /// Validates all fields of an RFC 3339 date-time.
-    static func validateDateTime(_ c: DateTimeOffset.Components) throws {
+    static func validateDateTime(
+        _ c: DateTimeOffset.Components, leapSecond: LeapSecondPolicy
+    ) throws {
         try validateDate(year: c.year, month: c.month, day: c.day)
-        try validateTime(hour: c.hour, minute: c.minute, second: c.second)
+        try validateTime(
+            hour: c.hour, minute: c.minute, second: c.second,
+            allowLeapSecond: leapSecond == .accept
+        )
         try validateNanosecond(c.nanosecond)
         try validateOffset(c.offsetSeconds)
     }

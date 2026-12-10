@@ -62,15 +62,16 @@ public struct Timestamp: Sendable, Hashable {
 
     /// Creates a timestamp by parsing an RFC 3339 date-time string with any offset.
     ///
-    /// The offset is applied and then discarded. A leap second (`:60`) maps to
-    /// second 0 of the next minute, as in ``DateTimeOffset/timestamp``. Like
-    /// ``DateTimeOffset``, this follows RFC 3339's grammar, which allows `:60`
-    /// in any minute; it doesn't check the published leap-second table.
+    /// The offset is applied and then discarded. Second 60 (a leap second) is
+    /// rejected unless `leapSecond` is ``LeapSecondPolicy/accept``; then it
+    /// maps to second 0 of the next minute, as in ``DateTimeOffset/timestamp``.
+    /// Like ``DateTimeOffset``, this follows RFC 3339's grammar, which allows
+    /// `:60` in any minute; it doesn't check the published leap-second table.
     ///
     /// - Throws: ``DateTimeParseError`` if the string is not an RFC 3339
     ///   date-time, or if the instant falls outside years 0000–9999 in UTC.
-    public init(_ string: String) throws {
-        let ts = try RFC3339Parser.parseDateTime(string).timestamp
+    public init(_ string: String, leapSecond: LeapSecondPolicy = .reject) throws {
+        let ts = try RFC3339Parser.parseDateTime(string, leapSecond: leapSecond).timestamp
         try RFC3339Validator.validateTimestamp(ts)
         self = ts
     }
@@ -160,7 +161,7 @@ extension Timestamp: Codable {
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)
         do {
-            self = try Timestamp(string)
+            self = try Timestamp(string, leapSecond: LeapSecondPolicy.from(decoder))
         } catch {
             throw DecodingError.dataCorruptedError(
                 in: container,

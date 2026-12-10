@@ -228,7 +228,10 @@ internal enum RFC3339Parser {
     ///
     /// The `T` separator is required. Both `T` and `t` are accepted per RFC 3339.
     /// Fractional seconds support 0-9+ digits (truncated to nanosecond precision).
-    static func parseDateTime(_ string: String) throws -> DateTimeOffset.Components {
+    /// Second 60 is accepted only under ``LeapSecondPolicy/accept``.
+    static func parseDateTime(
+        _ string: String, leapSecond: LeapSecondPolicy = .reject
+    ) throws -> DateTimeOffset.Components {
         try withUTF8Buffer(string) { buf in
             var i = 0
             let d = try _parseDate(buf, &i)
@@ -246,7 +249,10 @@ internal enum RFC3339Parser {
             try expectEnd(buf, i)
 
             try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
-            try RFC3339Validator.validateTime(hour: t.hour, minute: t.minute, second: t.second)
+            try RFC3339Validator.validateTime(
+                hour: t.hour, minute: t.minute, second: t.second,
+                allowLeapSecond: leapSecond == .accept
+            )
 
             return DateTimeOffset.Components(
                 year: d.year, month: d.month, day: d.day,
