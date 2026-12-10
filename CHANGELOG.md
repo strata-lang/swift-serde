@@ -12,6 +12,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Added
 
+- **`Bytes`, a `CodableWrapper` over `Data` that always writes standard
+  base64.** It encodes padded standard base64 whatever the encoder's
+  `dataEncodingStrategy`, so the wire form doesn't depend on the caller's
+  settings. Decoding is lenient: it accepts either alphabet, padding complete
+  or absent, and ignores non-zero trailing bits, but rejects partial padding
+  and characters outside both alphabets.
 - **`DateTime`, a date and time of day with no offset or zone**
   (`"2027-03-14T09:00:00"`). It rejects a trailing `Z` or offset, so a
   `DateTimeOffset` string can't be read as one by accident, and rejects
