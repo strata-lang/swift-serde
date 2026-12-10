@@ -13,6 +13,7 @@
  Common conformers include:
  - `StringCodable`: Wraps `LosslessStringConvertible` types to encode/decode as strings
  - `SafeInt`: Wraps `Int64` values with JavaScript safe integer range validation
+ - `Bytes`: Wraps `Data` as a base64 string, decoding the standard and URL-safe alphabets
  - Collection types (`Optional`, `Array`, `Set`, `Dictionary`) automatically conform when their elements conform
  
  Example:
