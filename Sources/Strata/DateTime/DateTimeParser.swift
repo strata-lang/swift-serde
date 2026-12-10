@@ -278,7 +278,7 @@ internal enum RFC3339Parser {
 
             try RFC3339Validator.validateDate(year: d.year, month: d.month, day: d.day)
             try RFC3339Validator.validateTime(
-                hour: t.hour, minute: t.minute, second: t.second, allowLeapSecond: false
+                hour: t.hour, minute: t.minute, second: t.second
             )
 
             return DateTime.Components(
@@ -319,7 +319,7 @@ internal enum RFC3339Parser {
             let t = try _parseTime(buf, &i)
             try expectEndWithoutOffset(buf, i)
             try RFC3339Validator.validateTime(
-                hour: t.hour, minute: t.minute, second: t.second, allowLeapSecond: false
+                hour: t.hour, minute: t.minute, second: t.second
             )
             return Time.Components(
                 hour: t.hour, minute: t.minute, second: t.second,

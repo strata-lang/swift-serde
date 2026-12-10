@@ -134,15 +134,10 @@ final class DateTimeOffsetTests: XCTestCase {
 
     // MARK: - Leap Second
 
-    func testLeapSecond() throws {
-        XCTAssertEqual(try DateTimeOffset("2016-12-31T23:59:60Z").second, 60)
-    }
-
-    func testLeapSecondTimestamp() throws {
-        // Leap second maps to second 0 of the next minute
-        let dt = try DateTimeOffset("2016-12-31T23:59:60Z")
-        let normal = try DateTimeOffset("2017-01-01T00:00:00Z")
-        XCTAssertEqual(dt.timestamp.seconds, normal.timestamp.seconds)
+    func testRejectsLeapSecond() {
+        XCTAssertThrowsError(try DateTimeOffset("2016-12-31T23:59:60Z"))
+        XCTAssertThrowsError(try DateTimeOffset("2017-01-01T00:59:60+01:00"))
+        XCTAssertThrowsError(try Timestamp("2016-12-31T23:59:60Z"))
     }
 
     // MARK: - Component Init
@@ -241,12 +236,11 @@ final class DateTimeOffsetTests: XCTestCase {
         ))
     }
 
-    func testComponentInitLeapSecondAllowed() throws {
-        let dt = try DateTimeOffset(
+    func testComponentInitRejectsLeapSecond() {
+        XCTAssertThrowsError(try DateTimeOffset(
             year: 2016, month: 12, day: 31,
             hour: 23, minute: 59, second: 60
-        )
-        XCTAssertEqual(dt.second, 60)
+        ))
     }
 
     // MARK: - Foundation Date Conversion
@@ -332,12 +326,6 @@ final class DateTimeOffsetTests: XCTestCase {
     func testDateTimePortionDropsTheOffset() throws {
         let dt = try DateTimeOffset("2024-06-15T14:30:00.5+05:30")
         XCTAssertEqual(dt.dateTime, try DateTime("2024-06-15T14:30:00.5"))
-    }
-
-    func testLeapSecondClampsInTimeAndDateTimePortions() throws {
-        let dt = try DateTimeOffset("2016-12-31T23:59:60Z")
-        XCTAssertEqual(dt.time.second, 59)
-        XCTAssertEqual(dt.dateTime.second, 59)
     }
 
     // MARK: - CustomStringConvertible
@@ -1305,11 +1293,8 @@ final class TimestampRFC3339Tests: XCTestCase {
         XCTAssertEqual(ts.nanoseconds, 123_456_789)
     }
 
-    func testParseLeapSecondMapsToNextMinute() throws {
-        XCTAssertEqual(
-            try Timestamp("2016-12-31T23:59:60Z"),
-            try Timestamp("2017-01-01T00:00:00Z")
-        )
+    func testParseRejectsLeapSecond() {
+        XCTAssertThrowsError(try Timestamp("2016-12-31T23:59:60Z"))
     }
 
     func testParseRejectsMissingOffset() {

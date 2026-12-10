@@ -62,10 +62,8 @@ public struct Timestamp: Sendable, Hashable {
 
     /// Creates a timestamp by parsing an RFC 3339 date-time string with any offset.
     ///
-    /// The offset is applied and then discarded. A leap second (`:60`) maps to
-    /// second 0 of the next minute, as in ``DateTimeOffset/timestamp``. Like
-    /// ``DateTimeOffset``, this follows RFC 3339's grammar, which allows `:60`
-    /// in any minute; it doesn't check the published leap-second table.
+    /// The offset is applied and then discarded. Second 60 (a leap second) is
+    /// rejected, as for ``DateTimeOffset``.
     ///
     /// - Throws: ``DateTimeParseError`` if the string is not an RFC 3339
     ///   date-time, or if the instant falls outside years 0000–9999 in UTC.

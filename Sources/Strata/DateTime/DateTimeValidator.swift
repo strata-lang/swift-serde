@@ -24,21 +24,17 @@ internal enum RFC3339Validator {
 
     /// Validates hour, minute, and second.
     ///
-    /// Second 60 is allowed only when `allowLeapSecond` is true: RFC 3339
-    /// admits a leap second in a UTC date-time, but a wall-clock ``Time`` or
-    /// ``DateTime`` has none.
+    /// Second 60 (a leap second) is rejected for every type, although RFC 3339
+    /// allows it: Strata's wire format rejects it in every target.
     @inline(__always)
-    static func validateTime(
-        hour: Int, minute: Int, second: Int, allowLeapSecond: Bool = true
-    ) throws {
+    static func validateTime(hour: Int, minute: Int, second: Int) throws {
         guard (0...23).contains(hour) else {
             throw DateTimeParseError.invalidValue(field: "hour", value: hour)
         }
         guard (0...59).contains(minute) else {
             throw DateTimeParseError.invalidValue(field: "minute", value: minute)
         }
-        // RFC 3339 allows leap second (60)
-        guard (0...(allowLeapSecond ? 60 : 59)).contains(second) else {
+        guard (0...59).contains(second) else {
             throw DateTimeParseError.invalidValue(field: "second", value: second)
         }
     }
@@ -88,14 +84,14 @@ internal enum RFC3339Validator {
 
     /// Validates all fields of a time of day with no offset.
     static func validateTimeComponents(_ c: Time.Components) throws {
-        try validateTime(hour: c.hour, minute: c.minute, second: c.second, allowLeapSecond: false)
+        try validateTime(hour: c.hour, minute: c.minute, second: c.second)
         try validateNanosecond(c.nanosecond)
     }
 
     /// Validates all fields of a date-time with no offset.
     static func validateDateTimeComponents(_ c: DateTime.Components) throws {
         try validateDate(year: c.year, month: c.month, day: c.day)
-        try validateTime(hour: c.hour, minute: c.minute, second: c.second, allowLeapSecond: false)
+        try validateTime(hour: c.hour, minute: c.minute, second: c.second)
         try validateNanosecond(c.nanosecond)
     }
 
