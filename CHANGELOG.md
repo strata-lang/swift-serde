@@ -12,6 +12,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Added
 
+- **`Bytes`, a `CodableWrapper` over `Data` that always writes standard
+  base64.** It encodes padded standard base64 whatever the encoder's
+  `dataEncodingStrategy`, so the wire form doesn't depend on the caller's
+  settings. Decoding is lenient: it accepts either alphabet, padding complete
+  or absent, and ignores non-zero trailing bits, but rejects partial padding
+  and characters outside both alphabets.
 - **`LeapSecondPolicy`** controls whether parsing a `DateTimeOffset` or
   `Timestamp` accepts second 60 (a leap second). Pass it as `leapSecond:` to
   `DateTimeOffset.init(_:)`, the component initializer, or

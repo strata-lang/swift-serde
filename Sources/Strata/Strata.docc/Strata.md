@@ -36,6 +36,7 @@ The package is designed to work seamlessly with Swift's `Codable` protocol while
 - ``CodableWrapper``
 - ``StringCodable``
 - ``Indirect``
+- ``Bytes``
 
 ### Bounded Integers
 
