@@ -51,7 +51,7 @@ final class TimestampPropertyTests: XCTestCase {
         var rng = SplitMix64(state: 2)
         for _ in 0..<iterations {
             let ts = try randomTimestamp(&rng)
-            let offsetMinutes = Int.random(in: -(23 * 60 + 59)...(23 * 60 + 59), using: &rng)
+            let offsetMinutes = Int.random(in: -(18 * 60)...(18 * 60), using: &rng)
             let shifted = try Timestamp(seconds: ts.seconds + Int64(offsetMinutes * 60), nanoseconds: ts.nanoseconds)
             // Write the local reading at that offset by hand.
             var local = RFC3339Parser.timestampToComponents(shifted)

@@ -51,13 +51,13 @@ final class DateTimeOffsetTests: XCTestCase {
     }
 
     func testMaxPositiveOffset() throws {
-        let dt = try DateTimeOffset("2024-01-15T08:30:00+23:59")
-        XCTAssertEqual(dt.offsetSeconds, 23 * 3600 + 59 * 60)
+        let dt = try DateTimeOffset("2024-01-15T08:30:00+18:00")
+        XCTAssertEqual(dt.offsetSeconds, 64_800)
     }
 
     func testMaxNegativeOffset() throws {
-        let dt = try DateTimeOffset("2024-01-15T08:30:00-23:59")
-        XCTAssertEqual(dt.offsetSeconds, -(23 * 3600 + 59 * 60))
+        let dt = try DateTimeOffset("2024-01-15T08:30:00-18:00")
+        XCTAssertEqual(dt.offsetSeconds, -64_800)
     }
 
     func testInvalidOffsetHour() {
@@ -257,7 +257,7 @@ final class DateTimeOffsetTests: XCTestCase {
     }
 
     func testComponentInitOffsetTooLarge() {
-        // Max is ±23:59 = ±86340
+        // Max is ±18:00 = ±64800; 86400 is past it
         XCTAssertThrowsError(try DateTimeOffset(
             year: 2024, month: 1, day: 1,
             hour: 0, minute: 0, second: 0,
@@ -1496,7 +1496,7 @@ final class TimestampRFC3339Tests: XCTestCase {
             "2024-06-15t08:00:00z",
             "2024-06-15T08:00:00.1234567899+05:45",
             "2024-06-15T08:00:00-00:00",
-            "2024-06-15T08:00:00+23:59",
+            "2024-06-15T08:00:00+18:00",
             "2016-12-31T23:59:60Z",
             "2024-06-15T08:00:00",
             "2024-06-15 08:00:00Z",

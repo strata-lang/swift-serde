@@ -253,6 +253,7 @@ internal enum RFC3339Parser {
                 hour: t.hour, minute: t.minute, second: t.second,
                 allowLeapSecond: leapSecond == .accept
             )
+            try RFC3339Validator.validateOffset(offset)
 
             return DateTimeOffset.Components(
                 year: d.year, month: d.month, day: d.day,

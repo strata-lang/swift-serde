@@ -41,8 +41,8 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   does. It is `Timestamp`'s default. An exhaustive `switch` over
   `FractionalSecondsPolicy` needs a case for it.
 - **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
-  UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
-  `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
+  UTC offset within ±18:00 and keeps only the instant, so
+  `"2024-06-15T08:00:00+02:00"` and `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
   `Z` and 0, 3, 6, or 9 fractional digits, the fewest that hold the value
   exactly, as ProtoJSON does: `.1` is written `.100`. Each instant has one
   encoding, so encoded timestamps compare as text. `Timestamp` also gains
@@ -52,6 +52,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   decode or encode, because RFC 3339 cannot write it.
 
 ### Changed
+
+- **Breaking: `DateTimeOffset` and `Timestamp` reject offsets past ±18:00.**
+  Parsing or decoding a string with an offset beyond ±18:00 (such as `+18:01`
+  or `-23:59`) now throws, and the `DateTimeOffset` initializers refuse such an
+  offset, so you can't create one. This matches Strata's temporal standard.
+  The previous limit was ±23:59. `GregorianDate`, `DateTime`, and `Time` are unchanged.
 
 - **`DateTimeOffset` and `Timestamp` reject second 60 by default.** Parsing,
   decoding, and the component initializer throw

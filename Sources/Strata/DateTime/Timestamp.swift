@@ -60,9 +60,9 @@ public struct Timestamp: Sendable, Hashable {
         self.nanoseconds = nanoseconds
     }
 
-    /// Creates a timestamp by parsing an RFC 3339 date-time string with any offset.
+    /// Creates a timestamp by parsing an RFC 3339 date-time string.
     ///
-    /// The offset is applied and then discarded. Second 60 (a leap second) is
+    /// The string may have any offset within ±18:00. The offset is applied and then discarded. Second 60 (a leap second) is
     /// rejected unless `leapSecond` is ``LeapSecondPolicy/accept``; then it
     /// maps to second 0 of the next minute, as in ``DateTimeOffset/timestamp``.
     /// Like ``DateTimeOffset``, this follows RFC 3339's grammar, which allows
