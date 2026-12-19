@@ -18,6 +18,18 @@ import Testing
         try JSONDecoder().decode([Timestamp].self, from: Data("[\"\(s)\"]".utf8))[0]
     }
 
+    private func expectDataCorrupted(
+        _ body: () throws -> Void, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        do {
+            try body()
+            Issue.record("expected DecodingError.dataCorrupted", sourceLocation: sourceLocation)
+        } catch DecodingError.dataCorrupted {
+        } catch {
+            Issue.record("expected DecodingError.dataCorrupted, got \(error)", sourceLocation: sourceLocation)
+        }
+    }
+
     @Test(arguments: rejected)
     func dateTimeOffsetStringRejects(_ offset: String) {
         #expect(throws: (any Error).self) { try DateTimeOffset(stamp(offset)) }
@@ -25,12 +37,7 @@ import Testing
 
     @Test(arguments: rejected)
     func dateTimeOffsetDecodeRejects(_ offset: String) {
-        #expect {
-            try decodeOffset(stamp(offset))
-        } throws: { error in
-            if case DecodingError.dataCorrupted = error { return true }
-            return false
-        }
+        expectDataCorrupted { _ = try decodeOffset(stamp(offset)) }
     }
 
     @Test(arguments: rejected)
@@ -40,12 +47,7 @@ import Testing
 
     @Test(arguments: rejected)
     func timestampDecodeRejects(_ offset: String) {
-        #expect {
-            try decodeTimestamp(stamp(offset))
-        } throws: { error in
-            if case DecodingError.dataCorrupted = error { return true }
-            return false
-        }
+        expectDataCorrupted { _ = try decodeTimestamp(stamp(offset)) }
     }
 
     @Test(arguments: ["+18:00", "-18:00"])
