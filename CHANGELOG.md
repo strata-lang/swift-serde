@@ -41,7 +41,7 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
   does. It is `Timestamp`'s default. An exhaustive `switch` over
   `FractionalSecondsPolicy` needs a case for it.
 - **`Timestamp` is `Codable` as an RFC 3339 string.** Decoding accepts any
-  UTC offset and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
+  UTC offset within ±18:00 and keeps only the instant, so `"2024-06-15T08:00:00+02:00"` and
   `"2024-06-15T06:00:00Z"` decode to equal values. Encoding writes UTC with
   `Z` and 0, 3, 6, or 9 fractional digits, the fewest that hold the value
   exactly, as ProtoJSON does: `.1` is written `.100`. Each instant has one
