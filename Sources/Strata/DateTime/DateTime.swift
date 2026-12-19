@@ -81,7 +81,7 @@ public struct DateTime: Sendable {
     /// This reading with a UTC offset attached.
     ///
     /// - Throws: ``DateTimeParseError`` if the offset is not a whole number of
-    ///   minutes within ±23:59.
+    ///   minutes within ±18:00.
     public func withOffset(seconds offsetSeconds: Int) throws -> DateTimeOffset {
         try DateTimeOffset(
             year: year, month: month, day: day,

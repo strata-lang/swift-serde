@@ -53,6 +53,12 @@ See [Versioning](CONTRIBUTING.md#versioning) for details.
 
 ### Changed
 
+- **Breaking: `DateTimeOffset` and `Timestamp` reject offsets past ±18:00.**
+  Parsing or decoding a string with an offset beyond ±18:00 (such as `+18:01`
+  or `-23:59`) now throws, and `DateTimeOffset`'s initializers refuse such an
+  offset, so none can be written. This matches Strata's temporal standard; it
+  was ±23:59. `GregorianDate`, `DateTime`, and `Time` are unchanged.
+
 - **`DateTimeOffset` and `Timestamp` reject second 60 by default.** Parsing,
   decoding, and the component initializer throw
   `DateTimeParseError.invalidValue(field: "second", value: 60)` unless the
