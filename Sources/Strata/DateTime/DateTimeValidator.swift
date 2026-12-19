@@ -52,8 +52,8 @@ internal enum RFC3339Validator {
     }
 
     /// Validates a UTC offset in seconds.
-    /// Strata bounds offsets at ±18:00 (±64,800 seconds), narrower than RFC 3339's
-    /// ±23:59, and they are minute-granularity.
+    /// Strata limits offsets to ±18:00 (±64,800 seconds), narrower than RFC 3339's
+    /// ±23:59. An offset must also be a whole number of minutes.
     @inline(__always)
     static func validateOffset(_ offsetSeconds: Int) throws {
         // A range check, not `abs`, which traps on `Int.min`.
